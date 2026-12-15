@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "SectionCompilerMixin",
+    "SectionOcclusionGraphMixin",
+    "SectionGraphStorageAccessor",
+    "SectionToNodeMapAccessor",
     "MobRenderMixin",
     "BlockEntityRenderMixin",
     "ParticleCullingMixin",
