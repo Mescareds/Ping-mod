@@ -20,7 +20,7 @@ public final class VisibilityConfig {
     private static final String MOB_KEY = "mob-occlusion";
     private static final String INVENTORY_CACHE_KEY = "inventory-static-layer-cache";
 
-    private static volatile boolean sectionRenderCacheEnabled = true;
+    private static volatile boolean sectionRenderCacheEnabled = false;
     private static volatile boolean sixFaceBlockCheckEnabled = true;
     private static volatile boolean blockEntityCullingEnabled = true;
     private static volatile boolean mobOcclusionEnabled = true;
@@ -44,7 +44,7 @@ public final class VisibilityConfig {
         try (InputStream input = Files.newInputStream(source)) {
             properties.load(input);
             boolean legacy = Boolean.parseBoolean(properties.getProperty(LEGACY_KEY, "true"));
-            sectionRenderCacheEnabled = Boolean.parseBoolean(properties.getProperty(SECTION_CACHE_KEY, Boolean.toString(legacy)));
+            sectionRenderCacheEnabled = Boolean.parseBoolean(properties.getProperty(SECTION_CACHE_KEY, "false"));
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
             blockEntityCullingEnabled = Boolean.parseBoolean(properties.getProperty(BLOCK_ENTITY_KEY, Boolean.toString(legacy)));
             mobOcclusionEnabled = Boolean.parseBoolean(properties.getProperty(MOB_KEY, Boolean.toString(legacy)));
@@ -57,7 +57,7 @@ public final class VisibilityConfig {
     }
 
     private static void applyLegacyDefault(boolean value) {
-        sectionRenderCacheEnabled = value;
+        sectionRenderCacheEnabled = false;
         sixFaceBlockCheckEnabled = value;
         blockEntityCullingEnabled = value;
         mobOcclusionEnabled = value;
