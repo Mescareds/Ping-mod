@@ -1,6 +1,6 @@
 package com.example.pingmod.client;
 
-import com.example.pingmod.mixin.SectionToNodeMapAccessor;
+import com.example.pingmod.mixin.SectionGraphStorageAccessor;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.BlockPos;
@@ -152,7 +152,7 @@ public final class SectionVisibilityRayCache {
             SectionRenderDispatcher.RenderSection section =
                 this.viewArea.getRenderSectionAt(this.samplePosition.set(blockX, blockY, blockZ));
             return section != null
-                && ((SectionToNodeMapAccessor) this.sectionToNodeMap).pingmod$getNode(section) != null;
+                && SectionGraphStorageAccessor.pingmod$hasNode(this.sectionToNodeMap, section);
         }
 
         private int cacheIndex(double x, double y, double z) {
