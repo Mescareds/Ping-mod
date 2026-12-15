@@ -32,5 +32,10 @@
   "options.pingmod.inventoryStaticLayerCache": "Inventory Static Layer Cache",
   "options.pingmod.inventoryStaticLayerCache.on": "Inventory Static Layer Cache: ON",
   "options.pingmod.inventoryStaticLayerCache.off": "Inventory Static Layer Cache: OFF",
-  "options.pingmod.sectionRenderCache.tooltip": "Cache section block-state lookups during chunk compilation."
+  "options.pingmod.sectionRenderCache.tooltip": "Cache section block-state lookups during chunk compilation.",
+  "options.pingmod.memoryBoost": "Use More RAM",
+  "options.pingmod.memoryBoost.on": "Use More RAM: ON",
+  "options.pingmod.memoryBoost.off": "Use More RAM: OFF",
+  "options.pingmod.memoryTarget": "RAM Target",
+  "options.pingmod.memoryDescription": "Choose a target heap size. Ping Mod writes the JVM argument to config/pingmod-memory-arguments.txt; add it to your launcher's JVM arguments and restart. A mod cannot resize the running Java heap."
 }
