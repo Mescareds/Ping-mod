@@ -23,7 +23,7 @@ public final class VisibilityConfig {
     private static volatile boolean sectionRenderCacheEnabled = false;
     private static volatile boolean sixFaceBlockCheckEnabled = false;
     private static volatile boolean blockEntityCullingEnabled = true;
-    private static volatile boolean mobOcclusionEnabled = true;
+    private static volatile boolean mobOcclusionEnabled = false;
     // Experimental static inventory layer caching is opt-in and defaults to OFF.
     private static volatile boolean inventoryStaticLayerCacheEnabled = false;
     private static volatile boolean playerPresent;
@@ -47,7 +47,7 @@ public final class VisibilityConfig {
             sectionRenderCacheEnabled = Boolean.parseBoolean(properties.getProperty(SECTION_CACHE_KEY, "false"));
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
             blockEntityCullingEnabled = Boolean.parseBoolean(properties.getProperty(BLOCK_ENTITY_KEY, Boolean.toString(legacy)));
-            mobOcclusionEnabled = Boolean.parseBoolean(properties.getProperty(MOB_KEY, Boolean.toString(legacy)));
+            mobOcclusionEnabled = Boolean.parseBoolean(properties.getProperty(MOB_KEY, "false"));
             inventoryStaticLayerCacheEnabled = Boolean.parseBoolean(properties.getProperty(INVENTORY_CACHE_KEY, "false"));
         } catch (IOException | IllegalArgumentException exception) {
             PingMod.LOGGER.warn("Could not read Ping Mod settings from {}.", source, exception);
@@ -62,7 +62,7 @@ public final class VisibilityConfig {
         // Keep the extra whole-block six-neighbor shortcut opt-in for fresh configs.
         sixFaceBlockCheckEnabled = false;
         blockEntityCullingEnabled = value;
-        mobOcclusionEnabled = value;
+        mobOcclusionEnabled = false;
     }
 
     public static boolean isSectionRenderCacheEnabled() { return sectionRenderCacheEnabled; }
