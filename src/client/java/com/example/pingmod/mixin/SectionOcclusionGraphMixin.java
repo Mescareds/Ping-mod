@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.joml.Vector3d;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,7 +25,7 @@ abstract class SectionOcclusionGraphMixin {
 
     @Inject(method = "runUpdates", at = @At("HEAD"), require = 0)
     private void pingmod$beginRayCache(
-        Object storage,
+        @Coerce Object storage,
         Vec3 cameraPos,
         Queue<?> queue,
         boolean smartCull,
