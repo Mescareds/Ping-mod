@@ -58,7 +58,19 @@ public final class CoveredBlocksScreen extends Screen {
   drawSetting(g,bx,yy[4]-sy,bw,row,4,particleAnim,mx,my);
   int lithiumY=myy-sy+headH+gap;rounded(g,bx,lithiumY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,Component.literal("Entity Optimizations: "+(LithiumToggle.isEnabled()?"ON":"OFF")),bx+bw/2,lithiumY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
   drawSetting(g,bx,myy-sy+headH+gap+row+gap,bw,row,6,modsAnim,mx,my);
-  if(modsAnim>.01f){\n   int memoryY=myy-sy+headH+gap+2*(row+gap);\n   rounded(g,bx,memoryY,bw,row,alpha(0xFF303030,modsAnim));\n   g.centeredText(font,Component.literal("Use More RAM: "+(MemoryConfig.isEnabled()?"ON":"OFF")),bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));\n   int sliderY=myy-sy+headH+gap+3*(row+gap);\n   rounded(g,bx,sliderY,bw,row,alpha(0xFF303030,modsAnim));\n   g.centeredText(font,Component.literal("RAM Target: "+MemoryConfig.getTargetGb()+" GB"),bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));\n   int trackLeft=bx+22,trackRight=bx+bw-22,trackY=sliderY+row-6;\n   g.fill(trackLeft,trackY-1,trackRight,trackY+1,alpha(0xFF777777,modsAnim));\n   int maxGb=MemoryConfig.getRecommendedMaximumGb();\n   int knobX=trackLeft+(trackRight-trackLeft)*(MemoryConfig.getTargetGb()-2)/Math.max(1,maxGb-2);\n   rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));\n  }
+  if(modsAnim>.01f){
+   int memoryY=myy-sy+headH+gap+2*(row+gap);
+   rounded(g,bx,memoryY,bw,row,alpha(0xFF303030,modsAnim));
+   g.centeredText(font,Component.literal("Use More RAM: "+(MemoryConfig.isEnabled()?"ON":"OFF")),bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+   int sliderY=myy-sy+headH+gap+3*(row+gap);
+   rounded(g,bx,sliderY,bw,row,alpha(0xFF303030,modsAnim));
+   g.centeredText(font,Component.literal("RAM Target: "+MemoryConfig.getTargetGb()+" GB"),bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
+   int trackLeft=bx+22,trackRight=bx+bw-22,trackY=sliderY+row-6;
+   g.fill(trackLeft,trackY-1,trackRight,trackY+1,alpha(0xFF777777,modsAnim));
+   int maxGb=MemoryConfig.getRecommendedMaximumGb();
+   int knobX=trackLeft+(trackRight-trackLeft)*(MemoryConfig.getTargetGb()-2)/Math.max(1,maxGb-2);
+   rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));
+  }
   g.disableScissor(); drawScrollbar(g,sy);
   rounded(g,bx,doneY,bw,row,0xFF303030);g.centeredText(font,Component.translatable("gui.done"),bx+bw/2,doneY+(row-8)/2,0xFFFFFFFF);
   g.centeredText(font,Component.literal("DESCRIPTION"),descX+descW/2,y+34,0xFFFF6666);
@@ -66,7 +78,24 @@ public final class CoveredBlocksScreen extends Screen {
   String d=selected<desc.length?desc[selected]:"Choose a setting to see its description.";int ty=y+66;
   for(net.minecraft.util.FormattedCharSequence line:font.split(Component.literal(d),descW-24)){g.centeredText(font,line,descX+descW/2,ty,0xFFEAEAEA);ty+=font.lineHeight+4;}
  }
- @Override public boolean mouseClicked(double mx,double my,int button){\n  if(button==0 && modsAnim>.97f){\n   int bx=x+18,bw=contentW,headH=row+7;\n   int by=y+42,py=by+headH+gap+(int)(4*(row+gap)*blockAnim),myy=py+headH+gap+(int)((row+gap)*particleAnim);\n   int memoryY=myy-scrollOffset+headH+gap+2*(row+gap);\n   int sliderY=myy-scrollOffset+headH+gap+3*(row+gap);\n   if(inside(mx,my,bx,memoryY,bw,row)){MemoryConfig.setEnabled(!MemoryConfig.isEnabled());selected=7;return true;}\n   if(inside(mx,my,bx,sliderY,bw,row)){\n    int left=bx+22,right=bx+bw-22;\n    double ratio=Math.max(0.0,Math.min(1.0,(mx-left)/(double)Math.max(1,right-left)));\n    int maxGb=MemoryConfig.getRecommendedMaximumGb();\n    MemoryConfig.setTargetGb(2+(int)Math.round(ratio*(maxGb-2)));\n    selected=7;return true;\n   }\n  }\n  return super.mouseClicked(mx,my,button);\n }\n @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
+ @Override public boolean mouseClicked(double mx,double my,int button){
+  if(button==0 && modsAnim>.97f){
+   int bx=x+18,bw=contentW,headH=row+7;
+   int by=y+42,py=by+headH+gap+(int)(4*(row+gap)*blockAnim),myy=py+headH+gap+(int)((row+gap)*particleAnim);
+   int memoryY=myy-scrollOffset+headH+gap+2*(row+gap);
+   int sliderY=myy-scrollOffset+headH+gap+3*(row+gap);
+   if(inside(mx,my,bx,memoryY,bw,row)){MemoryConfig.setEnabled(!MemoryConfig.isEnabled());selected=7;return true;}
+   if(inside(mx,my,bx,sliderY,bw,row)){
+    int left=bx+22,right=bx+bw-22;
+    double ratio=Math.max(0.0,Math.min(1.0,(mx-left)/(double)Math.max(1,right-left)));
+    int maxGb=MemoryConfig.getRecommendedMaximumGb();
+    MemoryConfig.setTargetGb(2+(int)Math.round(ratio*(maxGb-2)));
+    selected=7;return true;
+   }
+  }
+  return super.mouseClicked(mx,my,button);
+ }
+ @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
   if(mx>=x&&mx<=descX&&my>=y+38&&my<doneY-8&&maxScroll>0){scrollOffset=Math.max(0,Math.min(maxScroll,scrollOffset-(int)(vertical*row*2)));return true;}
   return super.mouseScrolled(mx,my,horizontal,vertical);
  }
