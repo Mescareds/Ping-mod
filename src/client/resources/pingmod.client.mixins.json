@@ -6,7 +6,6 @@
   "client": [
     "SectionCompilerMixin",
     "SectionOcclusionGraphMixin",
-    "SectionToNodeMapAccessor",
     "MobRenderMixin",
     "BlockEntityRenderMixin",
     "ParticleCullingMixin",
