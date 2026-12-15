@@ -2,6 +2,7 @@ package com.example.pingmod.client;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import com.example.pingmod.client.MemoryConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -38,7 +39,7 @@ public final class CoveredBlocksScreen extends Screen {
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float pt){
   layout();int bx=x+18, bw=contentW, headH=row+7;
   int by=y+42, py=by+headH+gap+(int)(4*(row+gap)*blockAnim), myy=py+headH+gap+(int)((row+gap)*particleAnim);
-  int contentBottom=myy+headH+gap+(int)(3*(row+gap)*modsAnim), viewportBottom=doneY-12;
+  int contentBottom=myy+headH+gap+(int)(4*(row+gap)*modsAnim), viewportBottom=doneY-12;
   maxScroll=Math.max(0,contentBottom-viewportBottom); scrollOffset=Math.max(0,Math.min(scrollOffset,maxScroll)); int sy=scrollOffset;
   position(blockButton,bx,by-sy,bw,headH);position(particleButton,bx,py-sy,bw,headH);position(modsButton,bx,myy-sy,bw,headH);
   int[] yy={by+headH+gap,by+headH+gap+row+gap,by+headH+gap+2*(row+gap),by+headH+gap+3*(row+gap),py+headH+gap};
@@ -57,15 +58,15 @@ public final class CoveredBlocksScreen extends Screen {
   drawSetting(g,bx,yy[4]-sy,bw,row,4,particleAnim,mx,my);
   int lithiumY=myy-sy+headH+gap;rounded(g,bx,lithiumY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,Component.literal("Entity Optimizations: "+(LithiumToggle.isEnabled()?"ON":"OFF")),bx+bw/2,lithiumY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
   drawSetting(g,bx,myy-sy+headH+gap+row+gap,bw,row,6,modsAnim,mx,my);
-  if(modsAnim>.01f){int itemY=myy-sy+headH+gap+2*(row+gap);rounded(g,bx,itemY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,Component.literal("Memory & Startup Optimization"),bx+bw/2,itemY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));}
+  if(modsAnim>.01f){\n   int memoryY=myy-sy+headH+gap+2*(row+gap);\n   rounded(g,bx,memoryY,bw,row,alpha(0xFF303030,modsAnim));\n   g.centeredText(font,Component.literal("Use More RAM: "+(MemoryConfig.isEnabled()?"ON":"OFF")),bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));\n   int sliderY=myy-sy+headH+gap+3*(row+gap);\n   rounded(g,bx,sliderY,bw,row,alpha(0xFF303030,modsAnim));\n   g.centeredText(font,Component.literal("RAM Target: "+MemoryConfig.getTargetGb()+" GB"),bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));\n   int trackLeft=bx+22,trackRight=bx+bw-22,trackY=sliderY+row-6;\n   g.fill(trackLeft,trackY-1,trackRight,trackY+1,alpha(0xFF777777,modsAnim));\n   int maxGb=MemoryConfig.getRecommendedMaximumGb();\n   int knobX=trackLeft+(trackRight-trackLeft)*(MemoryConfig.getTargetGb()-2)/Math.max(1,maxGb-2);\n   rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));\n  }
   g.disableScissor(); drawScrollbar(g,sy);
   rounded(g,bx,doneY,bw,row,0xFF303030);g.centeredText(font,Component.translatable("gui.done"),bx+bw/2,doneY+(row-8)/2,0xFFFFFFFF);
   g.centeredText(font,Component.literal("DESCRIPTION"),descX+descW/2,y+34,0xFFFF6666);
-  String[] desc={"Caches block states while compiling chunk sections.","Checks all six neighboring faces before skipping a block.","Controls whether fully covered block entities are culled.","Controls mob occlusion while keeping mobs visible in spectator mode.","Skips rendering supported distant particles while their simulation continues.","Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.","Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.","Provides configuration-screen support for mods that use this library. It is not a gameplay optimization or a performance toggle.","Applies additional memory, loading, and general performance optimizations through a separate bundled mod. Its settings are managed by that mod."};
+  String[] desc={"Caches block states while compiling chunk sections.","Checks all six neighboring faces before skipping a block.","Controls whether fully covered block entities are culled.","Controls mob occlusion while keeping mobs visible in spectator mode.","Skips rendering supported distant particles while their simulation continues.","Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.","Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.","Choose a heap target. Ping Mod writes the JVM argument to config/pingmod-memory-arguments.txt. Add it to your launcher's JVM arguments and restart Minecraft; a mod cannot resize the running Java heap."};
   String d=selected<desc.length?desc[selected]:"Choose a setting to see its description.";int ty=y+66;
   for(net.minecraft.util.FormattedCharSequence line:font.split(Component.literal(d),descW-24)){g.centeredText(font,line,descX+descW/2,ty,0xFFEAEAEA);ty+=font.lineHeight+4;}
  }
- @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
+ @Override public boolean mouseClicked(double mx,double my,int button){\n  if(button==0 && modsAnim>.97f){\n   int bx=x+18,bw=contentW,headH=row+7;\n   int by=y+42,py=by+headH+gap+(int)(4*(row+gap)*blockAnim),myy=py+headH+gap+(int)((row+gap)*particleAnim);\n   int memoryY=myy-scrollOffset+headH+gap+2*(row+gap);\n   int sliderY=myy-scrollOffset+headH+gap+3*(row+gap);\n   if(inside(mx,my,bx,memoryY,bw,row)){MemoryConfig.setEnabled(!MemoryConfig.isEnabled());selected=7;return true;}\n   if(inside(mx,my,bx,sliderY,bw,row)){\n    int left=bx+22,right=bx+bw-22;\n    double ratio=Math.max(0.0,Math.min(1.0,(mx-left)/(double)Math.max(1,right-left)));\n    int maxGb=MemoryConfig.getRecommendedMaximumGb();\n    MemoryConfig.setTargetGb(2+(int)Math.round(ratio*(maxGb-2)));\n    selected=7;return true;\n   }\n  }\n  return super.mouseClicked(mx,my,button);\n }\n @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
   if(mx>=x&&mx<=descX&&my>=y+38&&my<doneY-8&&maxScroll>0){scrollOffset=Math.max(0,Math.min(maxScroll,scrollOffset-(int)(vertical*row*2)));return true;}
   return super.mouseScrolled(mx,my,horizontal,vertical);
  }
