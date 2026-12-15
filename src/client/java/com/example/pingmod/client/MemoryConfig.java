@@ -30,7 +30,7 @@ public final class MemoryConfig {
             try (var input = Files.newInputStream(configPath)) {
                 properties.load(input);
                 enabled = Boolean.parseBoolean(properties.getProperty("enabled", "false"));
-                targetGb = clamp(Integer.parseInt(properties.getProperty("target-gb", "4")));
+                targetGb = Math.min(clamp(Integer.parseInt(properties.getProperty("target-gb", "4"))), getRecommendedMaximumGb());
             } catch (IOException | NumberFormatException exception) {
                 PingMod.LOGGER.warn("Could not read Ping Mod memory settings.", exception);
                 enabled = false;
