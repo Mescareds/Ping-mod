@@ -40,7 +40,7 @@ abstract class SectionOcclusionGraphMixin {
 
     @Inject(method = "runUpdates", at = @At("RETURN"), require = 0)
     private void pingmod$endRayCache(
-        Object storage,
+        @Coerce Object storage,
         Vec3 cameraPos,
         Queue<?> queue,
         boolean smartCull,
