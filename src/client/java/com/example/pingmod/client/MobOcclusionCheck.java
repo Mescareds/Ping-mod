@@ -18,9 +18,12 @@ public final class MobOcclusionCheck {
     private static final int MAX_CACHE_ENTRIES = 2048;
     private static final long MAX_RESULT_AGE_TICKS = 8;
     private static final int REFRESH_SLOT_MASK = (int) MAX_RESULT_AGE_TICKS - 1;
+    private static final long CACHE_PRUNE_INTERVAL_TICKS = 20;
+    private static final long CACHE_ENTRY_MAX_IDLE_TICKS = 100;
     private static final Map<Entity, CachedResult> OCCLUSION_CACHE = new IdentityHashMap<>();
     private static Level cachedLevel;
-    private static long cachedGameTime;
+    private static long cachedGameTime = Long.MIN_VALUE;
+    private static long lastPruneGameTime = Long.MIN_VALUE;
     private static boolean playerAvailable;
 
     private MobOcclusionCheck() {
@@ -29,7 +32,8 @@ public final class MobOcclusionCheck {
     public static void clearCache() {
         OCCLUSION_CACHE.clear();
         cachedLevel = null;
-        cachedGameTime = 0L;
+        cachedGameTime = Long.MIN_VALUE;
+        lastPruneGameTime = Long.MIN_VALUE;
         playerAvailable = false;
     }
 
@@ -42,12 +46,20 @@ public final class MobOcclusionCheck {
             }
             return;
         }
-        if (cachedLevel != level) {
+        long gameTime = level.getGameTime();
+        if (cachedLevel != level || (cachedGameTime != Long.MIN_VALUE && gameTime < cachedGameTime)) {
             OCCLUSION_CACHE.clear();
             cachedLevel = level;
+            lastPruneGameTime = Long.MIN_VALUE;
         }
-        cachedGameTime = level.getGameTime();
+        cachedGameTime = gameTime;
         playerAvailable = true;
+
+        if (lastPruneGameTime == Long.MIN_VALUE || gameTime - lastPruneGameTime >= CACHE_PRUNE_INTERVAL_TICKS) {
+            OCCLUSION_CACHE.entrySet().removeIf(entry ->
+                gameTime - entry.getValue().lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
+            lastPruneGameTime = gameTime;
+        }
     }
 
     public static boolean isFullyOccluded(Entity entity, double cameraX, double cameraY, double cameraZ) {
@@ -62,6 +74,9 @@ public final class MobOcclusionCheck {
 
         long gameTime = cachedGameTime;
         CachedResult cached = OCCLUSION_CACHE.get(entity);
+        if (cached != null) {
+            cached.lastAccessGameTime = gameTime;
+        }
         if (cached != null && cached.fullyOccluded
             && cached.needsMovementRefresh(mob.getBoundingBox(), cameraX, cameraY, cameraZ)) {
             // A previously hidden mob becomes visible immediately when either it or
@@ -181,6 +196,7 @@ public final class MobOcclusionCheck {
         private double centerX, centerY, centerZ, width, height, depth;
         private double cameraX, cameraY, cameraZ;
         private long checkedGameTime;
+        private long lastAccessGameTime;
         private boolean fullyOccluded;
 
         private boolean needsRefresh(long gameTime) {
@@ -211,6 +227,7 @@ public final class MobOcclusionCheck {
             this.cameraY = cameraY;
             this.cameraZ = cameraZ;
             checkedGameTime = gameTime;
+            lastAccessGameTime = gameTime;
             this.fullyOccluded = fullyOccluded;
         }
     }
