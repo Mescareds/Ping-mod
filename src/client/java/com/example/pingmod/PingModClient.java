@@ -1,7 +1,5 @@
 package com.example.pingmod;
 
-import com.example.pingmod.client.AdaptiveMemoryConfig;
-import com.example.pingmod.client.AdaptiveMemoryManager;
 import com.example.pingmod.client.BlockEntityOcclusionCheck;
 import com.example.pingmod.client.CoveredBlocksScreen;
 import com.example.pingmod.client.MobOcclusionCheck;
@@ -16,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public class PingModClient implements ClientModInitializer {
@@ -26,10 +23,8 @@ public class PingModClient implements ClientModInitializer {
         LithiumToggle.enable();
         VisibilityConfig.load(client);
         ParticleCullingConfig.load(client);
-        AdaptiveMemoryConfig.load(client);
 
         ClientTickEvents.END_CLIENT_TICK.register(clientInstance -> {
-            AdaptiveMemoryManager.tick(clientInstance);
             boolean hasPlayer = clientInstance.player != null;
             boolean spectator = hasPlayer && clientInstance.player.isSpectator();
             VisibilityConfig.updateRenderContext(hasPlayer, spectator);
