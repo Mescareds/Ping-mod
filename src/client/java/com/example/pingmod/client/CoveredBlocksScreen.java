@@ -4,6 +4,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import com.example.pingmod.client.MemoryConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -78,7 +79,9 @@ public final class CoveredBlocksScreen extends Screen {
   String d=selected<desc.length?desc[selected]:"Choose a setting to see its description.";int ty=y+66;
   for(net.minecraft.util.FormattedCharSequence line:font.split(Component.literal(d),descW-24)){g.centeredText(font,line,descX+descW/2,ty,0xFFEAEAEA);ty+=font.lineHeight+4;}
  }
- @Override public boolean mouseClicked(double mx,double my,int button){
+ @Override public boolean mouseClicked(MouseButtonEvent event,boolean doubleClick){
+  double mx=event.x(),my=event.y();
+  int button=event.button();
   if(button==0 && modsAnim>.97f){
    int bx=x+18,bw=contentW,headH=row+7;
    int by=y+42,py=by+headH+gap+(int)(4*(row+gap)*blockAnim),myy=py+headH+gap+(int)((row+gap)*particleAnim);
@@ -93,7 +96,7 @@ public final class CoveredBlocksScreen extends Screen {
     selected=7;return true;
    }
   }
-  return super.mouseClicked(mx,my,button);
+  return super.mouseClicked(event,doubleClick);
  }
  @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
   if(mx>=x&&mx<=descX&&my>=y+38&&my<doneY-8&&maxScroll>0){scrollOffset=Math.max(0,Math.min(maxScroll,scrollOffset-(int)(vertical*row*2)));return true;}
