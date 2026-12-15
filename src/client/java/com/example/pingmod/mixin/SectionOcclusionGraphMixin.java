@@ -34,7 +34,7 @@ abstract class SectionOcclusionGraphMixin {
         LongOpenHashSet loadedChunks,
         CallbackInfo ci
     ) {
-        Object nodeMap = ((SectionGraphStorageAccessor) storage).pingmod$getSectionToNodeMap();
+        Object nodeMap = SectionGraphStorageAccessor.pingmod$getSectionToNodeMap(storage);
         SectionVisibilityRayCache.begin(this.viewArea, nodeMap, cameraPos, smartCull);
     }
 
