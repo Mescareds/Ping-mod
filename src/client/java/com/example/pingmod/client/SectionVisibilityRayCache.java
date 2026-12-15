@@ -1,6 +1,5 @@
 package com.example.pingmod.client;
 
-import com.example.pingmod.mixin.SectionGraphStorageAccessor;
 import com.example.pingmod.mixin.SectionToNodeMapAccessor;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
@@ -53,9 +52,6 @@ public final class SectionVisibilityRayCache {
 
         private ViewArea viewArea;
         private Object sectionToNodeMap;
-        private double cameraX;
-        private double cameraY;
-        private double cameraZ;
         private int minSectionX;
         private int minSectionY;
         private int minSectionZ;
@@ -75,9 +71,6 @@ public final class SectionVisibilityRayCache {
 
             this.viewArea = area;
             this.sectionToNodeMap = nodeMap;
-            this.cameraX = camera.x;
-            this.cameraY = camera.y;
-            this.cameraZ = camera.z;
 
             int radius = area.getViewDistance();
             this.minSectionX = (int) Math.floor(camera.x / 16.0) - radius - 2;
