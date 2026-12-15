@@ -18,9 +18,7 @@ public final class CoveredBlockCheck {
                                     boolean sectionCacheEnabled, boolean sixFaceEnabled) {
         CompileCache cache = COMPILE_CACHE.get();
         if (!sectionCacheEnabled && !sixFaceEnabled) {
-            if (cache != null) {
-                cache.end();
-            }
+            COMPILE_CACHE.remove();
             return;
         }
         if (cache == null) {
@@ -151,10 +149,10 @@ public final class CoveredBlockCheck {
     }
 
     private static final class CompileCache {
-        private final BlockState[] states = new BlockState[4096];
-        private final int[] generations = new int[4096];
-        private final byte[] solidRender = new byte[4096];
-        private final int[] solidGenerations = new int[4096];
+        private BlockState[] states;
+        private int[] generations;
+        private byte[] solidRender;
+        private int[] solidGenerations;
         private RenderSectionRegion region;
         private int minX;
         private int minY;
@@ -177,7 +175,21 @@ public final class CoveredBlockCheck {
             this.hasCurrentPos = false;
             this.visibilityCheckDone = false;
             if (!stateCacheEnabled) {
+                // Six-face checks do not use the section state cache. Release its
+                // large per-worker arrays instead of retaining unused memory.
+                this.states = null;
+                this.generations = null;
+                this.solidRender = null;
+                this.solidGenerations = null;
+                this.generation = 0;
                 return;
+            }
+
+            if (this.states == null) {
+                this.states = new BlockState[4096];
+                this.generations = new int[4096];
+                this.solidRender = new byte[4096];
+                this.solidGenerations = new int[4096];
             }
 
             BlockPos origin = sectionPos.origin();
