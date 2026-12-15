@@ -21,7 +21,7 @@ public final class VisibilityConfig {
     private static final String INVENTORY_CACHE_KEY = "inventory-static-layer-cache";
 
     private static volatile boolean sectionRenderCacheEnabled = false;
-    private static volatile boolean sixFaceBlockCheckEnabled = true;
+    private static volatile boolean sixFaceBlockCheckEnabled = false;
     private static volatile boolean blockEntityCullingEnabled = true;
     private static volatile boolean mobOcclusionEnabled = true;
     // Experimental static inventory layer caching is opt-in and defaults to OFF.
@@ -58,7 +58,9 @@ public final class VisibilityConfig {
 
     private static void applyLegacyDefault(boolean value) {
         sectionRenderCacheEnabled = false;
-        sixFaceBlockCheckEnabled = value;
+        // Vanilla already performs per-face occlusion while building chunk meshes.
+        // Keep the extra whole-block six-neighbor shortcut opt-in for fresh configs.
+        sixFaceBlockCheckEnabled = false;
         blockEntityCullingEnabled = value;
         mobOcclusionEnabled = value;
     }
