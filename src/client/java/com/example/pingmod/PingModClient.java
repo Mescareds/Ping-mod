@@ -52,9 +52,6 @@ public class PingModClient implements ClientModInitializer {
 
             ParticleCullingConfig.updatePlayerPosition(clientInstance);
             MemoryConfig.updateAdaptiveRenderDistance(clientInstance);
-            if (!hasPlayer) {
-                BlockEntityOcclusionCheck.clearCache();
-            }
         });
 
         ScreenEvents.AFTER_INIT.register((clientInstance, screen, scaledWidth, scaledHeight) -> {
