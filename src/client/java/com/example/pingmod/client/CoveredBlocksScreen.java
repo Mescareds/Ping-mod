@@ -15,6 +15,7 @@ public final class CoveredBlocksScreen extends Screen {
  private boolean blockOpen,particlesOpen,modsOpen;
  private float blockAnim,particleAnim,modsAnim;
  private int selected,scrollOffset,maxScroll;
+ private double scrollRemainder;
  private Button blockButton,particleButton,modsButton,doneButton;
  private final List<Button> controls=new ArrayList<>();
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}
@@ -103,7 +104,17 @@ public final class CoveredBlocksScreen extends Screen {
   return super.mouseClicked(event,doubleClick);
  }
  @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
-  if(mx>=x&&mx<=descX&&my>=y+38&&my<doneY-8&&maxScroll>0){scrollOffset=Math.max(0,Math.min(maxScroll,scrollOffset-(int)(vertical*row*2)));return true;}
+  if(mx>=x&&mx<descX-8&&my>=y+38&&my<doneY-8&&maxScroll>0){
+   // Keep fractional wheel/trackpad movement instead of truncating every event.
+   // Small trackpad deltas otherwise become zero and make the menu feel stuck.
+   double movement=-vertical*row*2.0+scrollRemainder;
+   int wholeMovement=(int)movement;
+   scrollRemainder=movement-wholeMovement;
+   int nextOffset=Math.max(0,Math.min(maxScroll,scrollOffset+wholeMovement));
+   if(nextOffset==0||nextOffset==maxScroll)scrollRemainder=0.0;
+   scrollOffset=nextOffset;
+   return true;
+  }
   return super.mouseScrolled(mx,my,horizontal,vertical);
  }
  private void drawScrollbar(GuiGraphicsExtractor g,int offset){
