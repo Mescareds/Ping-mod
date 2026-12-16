@@ -124,16 +124,59 @@ public final class CoveredBlocksScreen extends Screen {
   for(net.minecraft.util.FormattedCharSequence line:descriptionLines){g.centeredText(font,line,descX+descW/2,ty,0xFFEAEAEA);ty+=font.lineHeight+4;}
  }
  @Override public boolean mouseClicked(MouseButtonEvent event,boolean doubleClick){
-  double mx=event.x(),my=event.y();
-  int button=event.button();
-  if(button==0 && modsAnim>.97f){
-   int bx=x+18,bw=contentW,headH=row+7;
-   int by=y+42,py=by+headH+gap+(int)(4*(row+gap)*blockAnim),myy=py+headH+gap+(int)((row+gap)*particleAnim);
-   int memoryY=myy-scrollOffset+headH+gap+2*(row+gap);
-   int sliderY=myy-scrollOffset+headH+gap+3*(row+gap);
-   int adaptiveY=myy-scrollOffset+headH+gap+4*(row+gap);
-   int viewportTop=y+38,viewportBottom=doneY-8;
-   if(fullyVisible(memoryY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,memoryY,bw,row)){MemoryConfig.setEnabled(!MemoryConfig.isEnabled());selected=7;return true;}
+  double mx=event.x(), my=event.y();
+  if(event.button()!=0) return super.mouseClicked(event,doubleClick);
+
+  int bx=x+18,bw=contentW,headH=row+7;
+  int by=y+42;
+  int py=by+headH+gap+(int)(4*(row+gap)*blockAnim);
+  int myy=py+headH+gap+(int)((row+gap)*particleAnim);
+  int viewportTop=y+38, viewportBottom=doneY-8;
+  int sy=scrollOffset;
+
+  // Handle the custom-drawn controls directly. Their visual buttons are
+  // intentionally transparent, so relying on widget hit-testing is fragile.
+  if(fullyVisible(doneY,row,y,height) && inside(mx,my,bx,doneY,bw,row)){
+   Minecraft.getInstance().setScreen(parent);
+   return true;
+  }
+  int blockY=by-sy, particleY=py-sy, modsY=myy-sy;
+  if(fullyVisible(blockY,headH,viewportTop,viewportBottom)&&inside(mx,my,bx,blockY,bw,headH)){
+   blockOpen=!blockOpen; return true;
+  }
+  if(fullyVisible(particleY,headH,viewportTop,viewportBottom)&&inside(mx,my,bx,particleY,bw,headH)){
+   particlesOpen=!particlesOpen; return true;
+  }
+  if(fullyVisible(modsY,headH,viewportTop,viewportBottom)&&inside(mx,my,bx,modsY,bw,headH)){
+   modsOpen=!modsOpen; return true;
+  }
+
+  int[] blockRows={by+headH+gap,by+headH+gap+row+gap,by+headH+gap+2*(row+gap),by+headH+gap+3*(row+gap)};
+  for(int i=0;i<blockRows.length;i++){
+   int itemY=blockRows[i]-sy;
+   if(blockAnim>.97f&&fullyVisible(itemY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,itemY,bw,row)){
+    selected=i;setValue(i,!getValue(i));return true;
+   }
+  }
+  int particleRow=py+headH+gap-sy;
+  if(particleAnim>.97f&&fullyVisible(particleRow,row,viewportTop,viewportBottom)&&inside(mx,my,bx,particleRow,bw,row)){
+   selected=4;setValue(4,!getValue(4));return true;
+  }
+
+  if(modsAnim>.97f){
+   int lithiumY=myy-sy+headH+gap;
+   if(fullyVisible(lithiumY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,lithiumY,bw,row)){
+    selected=5;LithiumToggle.toggle();return true;
+   }
+   int inventoryY=lithiumY+row+gap;
+   if(fullyVisible(inventoryY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,inventoryY,bw,row)){
+    selected=6;setValue(6,!getValue(6));return true;
+   }
+   int memoryY=lithiumY+2*(row+gap);
+   if(fullyVisible(memoryY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,memoryY,bw,row)){
+    MemoryConfig.setEnabled(!MemoryConfig.isEnabled());selected=7;return true;
+   }
+   int sliderY=lithiumY+3*(row+gap);
    if(fullyVisible(sliderY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,sliderY,bw,row)){
     int left=bx+22,right=bx+bw-22;
     double ratio=Math.max(0.0,Math.min(1.0,(mx-left)/(double)Math.max(1,right-left)));
@@ -141,6 +184,7 @@ public final class CoveredBlocksScreen extends Screen {
     MemoryConfig.setTargetGb(2+(int)Math.round(ratio*(maxGb-2)));
     selected=7;return true;
    }
+   int adaptiveY=lithiumY+4*(row+gap);
    if(fullyVisible(adaptiveY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,adaptiveY,bw,row)){
     MemoryConfig.setAdaptiveRenderDistanceEnabled(!MemoryConfig.isAdaptiveRenderDistanceEnabled());selected=8;return true;
    }
