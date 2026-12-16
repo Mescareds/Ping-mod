@@ -38,7 +38,8 @@ public final class CoveredBlocksScreen extends Screen {
   "Skips rendering supported distant particles while their simulation continues.",
   "Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.",
   "Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.",
-  "Choose a heap target. Ping Mod writes the JVM argument to config/pingmod-memory-arguments.txt. Add it to your launcher's JVM arguments and restart Minecraft; a mod cannot resize the running Java heap."
+  "Choose a startup heap target. Ping Mod writes an -Xmx argument to config/pingmod-memory-arguments.txt; add it to your launcher and restart Minecraft. This cannot resize the running Java heap.",
+  "Automatically lowers render distance by 2 chunks at 85% heap use, then restores it by 1 chunk per 10 seconds below 65%. Off by default. This does not increase the Java heap."
  };
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}
  private void layout(){
@@ -71,7 +72,7 @@ public final class CoveredBlocksScreen extends Screen {
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float pt){
   layout();int bx=x+18, bw=contentW, headH=row+7;
   int by=y+42, py=by+headH+gap+(int)(4*(row+gap)*blockAnim), myy=py+headH+gap+(int)((row+gap)*particleAnim);
-  int contentBottom=myy+headH+gap+(int)(4*(row+gap)*modsAnim), maxViewportBottom=doneY-12;
+  int contentBottom=myy+headH+gap+(int)(6*(row+gap)*modsAnim), maxViewportBottom=doneY-12;
   maxScroll=Math.max(0,contentBottom-maxViewportBottom); scrollOffset=Math.max(0,Math.min(scrollOffset,maxScroll)); int sy=scrollOffset;
   int viewportTop=y+38, viewportBottom=doneY-8;
   position(blockButton,bx,by-sy,bw,headH);blockButton.active=fullyVisible(by-sy,headH,viewportTop,viewportBottom);
@@ -99,12 +100,20 @@ public final class CoveredBlocksScreen extends Screen {
    g.centeredText(font,Component.literal("Use More RAM: "+(MemoryConfig.isEnabled()?"ON":"OFF")),bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    int sliderY=myy-sy+headH+gap+3*(row+gap);
    rounded(g,bx,sliderY,bw,row,alpha(0xFF303030,modsAnim));
-   g.centeredText(font,Component.literal("RAM Target: "+MemoryConfig.getTargetGb()+" GB"),bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
+   g.centeredText(font,Component.literal("Startup RAM Target: "+MemoryConfig.getTargetGb()+" GB"),bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
    int trackLeft=bx+22,trackRight=bx+bw-22,trackY=sliderY+row-6;
    g.fill(trackLeft,trackY-1,trackRight,trackY+1,alpha(0xFF777777,modsAnim));
    int maxGb=MemoryConfig.getRecommendedMaximumGb();
    int knobX=trackLeft+(trackRight-trackLeft)*(MemoryConfig.getTargetGb()-2)/Math.max(1,maxGb-2);
    rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));
+   int adaptiveY=myy-sy+headH+gap+4*(row+gap);
+   rounded(g,bx,adaptiveY,bw,row,alpha(0xFF303030,modsAnim));
+   g.centeredText(font,Component.literal("Automatic Render Distance: "+(MemoryConfig.isAdaptiveRenderDistanceEnabled()?"ON":"OFF")),bx+bw/2,adaptiveY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+   int heapY=myy-sy+headH+gap+5*(row+gap);
+   rounded(g,bx,heapY,bw,row,alpha(0xFF303030,modsAnim));
+   long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaxHeapMb();
+   String heapText="Heap: "+(used/1024)+"."+(used%1024*10/1024)+" / "+(max/1024)+" GB ("+MemoryConfig.getHeapUsagePercent()+"%)";
+   g.centeredText(font,Component.literal(heapText),bx+bw/2,heapY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
   }
   g.disableScissor(); drawScrollbar(g,sy);
   rounded(g,bx,doneY,bw,row,0xFF303030);g.centeredText(font,DONE_LABEL,bx+bw/2,doneY+(row-8)/2,0xFFFFFFFF);
@@ -122,6 +131,7 @@ public final class CoveredBlocksScreen extends Screen {
    int by=y+42,py=by+headH+gap+(int)(4*(row+gap)*blockAnim),myy=py+headH+gap+(int)((row+gap)*particleAnim);
    int memoryY=myy-scrollOffset+headH+gap+2*(row+gap);
    int sliderY=myy-scrollOffset+headH+gap+3*(row+gap);
+   int adaptiveY=myy-scrollOffset+headH+gap+4*(row+gap);
    int viewportTop=y+38,viewportBottom=doneY-8;
    if(fullyVisible(memoryY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,memoryY,bw,row)){MemoryConfig.setEnabled(!MemoryConfig.isEnabled());selected=7;return true;}
    if(fullyVisible(sliderY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,sliderY,bw,row)){
@@ -130,6 +140,9 @@ public final class CoveredBlocksScreen extends Screen {
     int maxGb=MemoryConfig.getRecommendedMaximumGb();
     MemoryConfig.setTargetGb(2+(int)Math.round(ratio*(maxGb-2)));
     selected=7;return true;
+   }
+   if(fullyVisible(adaptiveY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,adaptiveY,bw,row)){
+    MemoryConfig.setAdaptiveRenderDistanceEnabled(!MemoryConfig.isAdaptiveRenderDistanceEnabled());selected=8;return true;
    }
   }
   return super.mouseClicked(event,doubleClick);
