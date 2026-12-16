@@ -26,6 +26,9 @@ public final class VisibilityConfig {
     private static volatile boolean mobOcclusionEnabled = false;
     // Experimental static inventory layer caching is opt-in and defaults to OFF.
     private static volatile boolean inventoryStaticLayerCacheEnabled = false;
+    // One cheap hot-path flag avoids ThreadLocal/cache work for every compiled block
+    // when both compile-time optimizations are disabled.
+    private static volatile boolean compileOptimizationsEnabled = false;
     private static volatile boolean playerPresent;
     private static volatile boolean spectator;
     private static Path configPath;
@@ -53,6 +56,7 @@ public final class VisibilityConfig {
             PingMod.LOGGER.warn("Could not read Ping Mod settings from {}.", source, exception);
             applyLegacyDefault(false);
         }
+        updateCompileOptimizationFlag();
         updateRenderers();
     }
 
@@ -63,8 +67,14 @@ public final class VisibilityConfig {
         sixFaceBlockCheckEnabled = false;
         blockEntityCullingEnabled = value;
         mobOcclusionEnabled = false;
+        updateCompileOptimizationFlag();
     }
 
+    private static void updateCompileOptimizationFlag() {
+        compileOptimizationsEnabled = sectionRenderCacheEnabled || sixFaceBlockCheckEnabled;
+    }
+
+    public static boolean areCompileOptimizationsEnabled() { return compileOptimizationsEnabled; }
     public static boolean isSectionRenderCacheEnabled() { return sectionRenderCacheEnabled; }
     public static boolean isSixFaceBlockCheckEnabled() { return sixFaceBlockCheckEnabled; }
     public static boolean isBlockEntityCullingEnabled() { return blockEntityCullingEnabled; }
@@ -85,11 +95,12 @@ public final class VisibilityConfig {
 
     public static void setEnabled(boolean value) { setSixFaceBlockCheckEnabled(value); }
     public static void setSectionRenderCacheEnabled(boolean value) {
-        if (sectionRenderCacheEnabled != value) { sectionRenderCacheEnabled = value; save(); }
+        if (sectionRenderCacheEnabled != value) { sectionRenderCacheEnabled = value; updateCompileOptimizationFlag(); save(); }
     }
     public static void setSixFaceBlockCheckEnabled(boolean value) {
         if (sixFaceBlockCheckEnabled != value) {
             sixFaceBlockCheckEnabled = value;
+            updateCompileOptimizationFlag();
             updateRenderers();
             save();
         }
