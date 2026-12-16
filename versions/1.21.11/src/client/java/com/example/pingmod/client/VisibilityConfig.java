@@ -34,6 +34,7 @@ public final class VisibilityConfig {
     private static volatile boolean mobOcclusionEnabled = true;
     private static volatile boolean playerPresent;
     private static volatile boolean spectator;
+    private static volatile boolean compileOptimizationsEnabled = true;
     private static Path configPath;
 
     private VisibilityConfig() {
@@ -51,6 +52,7 @@ public final class VisibilityConfig {
         } else {
             sectionRenderCacheEnabled = sixFaceBlockCheckEnabled = blockEntityCullingEnabled = mobOcclusionEnabled = true;
         }
+        updateCompileOptimizationFlag();
         updateRenderFlag();
     }
 
@@ -67,6 +69,7 @@ public final class VisibilityConfig {
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
             blockEntityCullingEnabled = Boolean.parseBoolean(properties.getProperty(BLOCK_ENTITY_KEY, Boolean.toString(legacy)));
             mobOcclusionEnabled = Boolean.parseBoolean(properties.getProperty(MOB_KEY, Boolean.toString(legacy)));
+            updateCompileOptimizationFlag();
             updateRenderFlag();
             return true;
         } catch (IOException | IllegalArgumentException exception) {
@@ -75,6 +78,11 @@ public final class VisibilityConfig {
         }
     }
 
+    private static void updateCompileOptimizationFlag() {
+        compileOptimizationsEnabled = sectionRenderCacheEnabled || sixFaceBlockCheckEnabled;
+    }
+
+    public static boolean areCompileOptimizationsEnabled() { return compileOptimizationsEnabled; }
     public static boolean isEnabled() { return sixFaceBlockCheckEnabled; }
     public static boolean isSectionRenderCacheEnabled() { return sectionRenderCacheEnabled; }
     public static boolean isSixFaceBlockCheckEnabled() { return sixFaceBlockCheckEnabled; }
@@ -98,6 +106,7 @@ public final class VisibilityConfig {
     public static void setEnabled(boolean value) {
         if (sixFaceBlockCheckEnabled == value) return;
         sixFaceBlockCheckEnabled = value;
+        updateCompileOptimizationFlag();
         updateRenderFlag();
         Minecraft client = Minecraft.getInstance();
         if (client.levelRenderer != null) {
@@ -106,7 +115,7 @@ public final class VisibilityConfig {
         save();
     }
 
-    public static void setSectionRenderCacheEnabled(boolean value) { if (sectionRenderCacheEnabled != value) { sectionRenderCacheEnabled = value; save(); } }
+    public static void setSectionRenderCacheEnabled(boolean value) { if (sectionRenderCacheEnabled != value) { sectionRenderCacheEnabled = value; updateCompileOptimizationFlag(); save(); } }
     public static void setSixFaceBlockCheckEnabled(boolean value) { setEnabled(value); }
     public static void setBlockEntityCullingEnabled(boolean value) { if (blockEntityCullingEnabled != value) { blockEntityCullingEnabled = value; save(); } }
     public static void setMobOcclusionEnabled(boolean value) { if (mobOcclusionEnabled != value) { mobOcclusionEnabled = value; save(); } }
