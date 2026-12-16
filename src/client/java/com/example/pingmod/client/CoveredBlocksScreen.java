@@ -28,7 +28,7 @@ public final class CoveredBlocksScreen extends Screen {
   blockButton=header(b->blockOpen=!blockOpen); particleButton=header(b->particlesOpen=!particlesOpen); modsButton=header(b->modsOpen=!modsOpen);
   addRenderableWidget(blockButton);addRenderableWidget(particleButton);addRenderableWidget(modsButton);
   controls.clear();
-  for(int i=0;i<7;i++){final int n=i;Button b=Button.builder(Component.empty(),v->{selected=n;if(n<5 || n==6){setValue(n,!getValue(n));v.setMessage(label(n));}else if(n==5){LithiumToggle.enable();}}).bounds(x+18,y+90,contentW,row).build();b.setAlpha(0);b.active=false;controls.add(b);addRenderableWidget(b);}
+  for(int i=0;i<7;i++){final int n=i;Button b=Button.builder(Component.empty(),v->{selected=n;if(n<5 || n==6){setValue(n,!getValue(n));v.setMessage(label(n));}else if(n==5){LithiumToggle.toggle();v.setMessage(Component.literal("Entity Optimizations: "+(LithiumToggle.isEnabled()?"ON":"OFF")));}}).bounds(x+18,y+90,contentW,row).build();b.setAlpha(0);b.active=false;controls.add(b);addRenderableWidget(b);}
   doneButton=Button.builder(Component.translatable("gui.done"),b->Minecraft.getInstance().gui.setScreen(parent)).bounds(x+18,doneY,contentW,row).build();doneButton.setAlpha(0);addRenderableWidget(doneButton);
  }
  private Button header(Button.OnPress action){Button b=Button.builder(Component.empty(),action).bounds(x+18,y+45,contentW,row+7).build();b.setAlpha(0);return b;}
@@ -60,7 +60,7 @@ public final class CoveredBlocksScreen extends Screen {
   drawHeader(g,"MODS",bx,myy-sy,bw,headH,modsAnim,mx,my);
   for(int i=0;i<4;i++)drawSetting(g,bx,yy[i]-sy,bw,row,i,blockAnim,mx,my);
   drawSetting(g,bx,yy[4]-sy,bw,row,4,particleAnim,mx,my);
-  int lithiumY=myy-sy+headH+gap;rounded(g,bx,lithiumY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,Component.literal("Entity Optimizations: "+(LithiumToggle.isEnabled()?"ON":"OFF")),bx+bw/2,lithiumY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+  int lithiumDrawY=myy-sy+headH+gap;rounded(g,bx,lithiumDrawY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,Component.literal("Entity Optimizations: "+(LithiumToggle.isEnabled()?"ON":"OFF")),bx+bw/2,lithiumDrawY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
   drawSetting(g,bx,myy-sy+headH+gap+row+gap,bw,row,6,modsAnim,mx,my);
   if(modsAnim>.01f){
    int memoryY=myy-sy+headH+gap+2*(row+gap);
