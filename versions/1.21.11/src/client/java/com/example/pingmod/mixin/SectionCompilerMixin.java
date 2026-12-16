@@ -30,8 +30,10 @@ abstract class SectionCompilerMixin {
         SectionBufferBuilderPack builders,
         CallbackInfoReturnable<SectionCompiler.Results> cir
     ) {
-        VisibilityConfig.beginCompile(region, sectionPos,
-            VisibilityConfig.isSectionRenderCacheEnabled(), VisibilityConfig.isSixFaceBlockCheckEnabled());
+        if (VisibilityConfig.areCompileOptimizationsEnabled()) {
+            VisibilityConfig.beginCompile(region, sectionPos,
+                VisibilityConfig.isSectionRenderCacheEnabled(), VisibilityConfig.isSixFaceBlockCheckEnabled());
+        }
     }
 
     @Inject(method = "compile", at = @At("RETURN"))
@@ -42,7 +44,9 @@ abstract class SectionCompilerMixin {
         SectionBufferBuilderPack builders,
         CallbackInfoReturnable<SectionCompiler.Results> cir
     ) {
-        VisibilityConfig.endCompile();
+        if (VisibilityConfig.areCompileOptimizationsEnabled()) {
+            VisibilityConfig.endCompile();
+        }
     }
 
     @Redirect(
@@ -79,7 +83,11 @@ abstract class SectionCompilerMixin {
         )
     )
     private BlockState pingmod$reusePrefetchedBlockState(RenderSectionRegion region, BlockPos pos) {
-        // The per-compile cache handles the disabled/no-cache fallback.
+        // Avoid a ThreadLocal lookup for every block when both optional
+        // compile-time optimizations are disabled.
+        if (!VisibilityConfig.areCompileOptimizationsEnabled()) {
+            return region.getBlockState(pos);
+        }
         return VisibilityConfig.getCompileBlockState(region, pos);
     }
 
