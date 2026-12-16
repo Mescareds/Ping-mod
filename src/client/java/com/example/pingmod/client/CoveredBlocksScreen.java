@@ -97,7 +97,7 @@ public final class CoveredBlocksScreen extends Screen {
   if(modsAnim>.01f){
    int memoryY=myy-sy+headH+gap+2*(row+gap);
    rounded(g,bx,memoryY,bw,row,alpha(0xFF303030,modsAnim));
-   g.centeredText(font,Component.literal("Use More RAM: "+(MemoryConfig.isEnabled()?"ON":"OFF")),bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+   g.centeredText(font,Component.literal("Generate Startup RAM Argument: "+(MemoryConfig.isEnabled()?"ON":"OFF")),bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    int sliderY=myy-sy+headH+gap+3*(row+gap);
    rounded(g,bx,sliderY,bw,row,alpha(0xFF303030,modsAnim));
    g.centeredText(font,Component.literal("Startup RAM Target: "+MemoryConfig.getTargetGb()+" GB"),bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
