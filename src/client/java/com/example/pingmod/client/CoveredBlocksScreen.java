@@ -137,7 +137,7 @@ public final class CoveredBlocksScreen extends Screen {
   // Handle the custom-drawn controls directly. Their visual buttons are
   // intentionally transparent, so relying on widget hit-testing is fragile.
   if(fullyVisible(doneY,row,y,height) && inside(mx,my,bx,doneY,bw,row)){
-   Minecraft.getInstance().setScreen(parent);
+   Minecraft.getInstance().gui.setScreen(parent);
    return true;
   }
   int blockY=by-sy, particleY=py-sy, modsY=myy-sy;
