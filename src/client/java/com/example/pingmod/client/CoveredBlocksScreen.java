@@ -42,12 +42,15 @@ public final class CoveredBlocksScreen extends Screen {
   int by=y+42, py=by+headH+gap+(int)(4*(row+gap)*blockAnim), myy=py+headH+gap+(int)((row+gap)*particleAnim);
   int contentBottom=myy+headH+gap+(int)(4*(row+gap)*modsAnim), viewportBottom=doneY-12;
   maxScroll=Math.max(0,contentBottom-viewportBottom); scrollOffset=Math.max(0,Math.min(scrollOffset,maxScroll)); int sy=scrollOffset;
-  position(blockButton,bx,by-sy,bw,headH);position(particleButton,bx,py-sy,bw,headH);position(modsButton,bx,myy-sy,bw,headH);
+  int viewportTop=y+38, viewportBottom=doneY-8;
+  position(blockButton,bx,by-sy,bw,headH);blockButton.active=fullyVisible(by-sy,headH,viewportTop,viewportBottom);
+  position(particleButton,bx,py-sy,bw,headH);particleButton.active=fullyVisible(py-sy,headH,viewportTop,viewportBottom);
+  position(modsButton,bx,myy-sy,bw,headH);modsButton.active=fullyVisible(myy-sy,headH,viewportTop,viewportBottom);
   int[] yy={by+headH+gap,by+headH+gap+row+gap,by+headH+gap+2*(row+gap),by+headH+gap+3*(row+gap),py+headH+gap};
-  for(int i=0;i<5;i++){Button b=controls.get(i);position(b,bx,yy[i]-sy,bw,row);b.setMessage(label(i));b.active=i<4?blockAnim>.97f:particleAnim>.97f;}
-  Button lithiumControl=controls.get(5);position(lithiumControl,bx,myy-sy+headH+gap,bw,row);lithiumControl.active=modsAnim>.97f;
-  Button inventoryCacheControl=controls.get(6);position(inventoryCacheControl,bx,myy-sy+headH+gap+row+gap,bw,row);inventoryCacheControl.setMessage(label(6));inventoryCacheControl.active=modsAnim>.97f;
-  position(doneButton,bx,doneY,bw,row);
+  for(int i=0;i<5;i++){Button b=controls.get(i);int itemY=yy[i]-sy;position(b,bx,itemY,bw,row);b.setMessage(label(i));b.active=(i<4?blockAnim>.97f:particleAnim>.97f)&&fullyVisible(itemY,row,viewportTop,viewportBottom);}
+  Button lithiumControl=controls.get(5);int lithiumY=myy-sy+headH+gap;position(lithiumControl,bx,lithiumY,bw,row);lithiumControl.active=modsAnim>.97f&&fullyVisible(lithiumY,row,viewportTop,viewportBottom);
+  Button inventoryCacheControl=controls.get(6);int inventoryY=myy-sy+headH+gap+row+gap;position(inventoryCacheControl,bx,inventoryY,bw,row);inventoryCacheControl.setMessage(label(6));inventoryCacheControl.active=modsAnim>.97f&&fullyVisible(inventoryY,row,viewportTop,viewportBottom);
+  position(doneButton,bx,doneY,bw,row);doneButton.active=true;
   rounded(g,x,y,w,h,0xD0181818);rounded(g,descX,y+12,descW,h-24,0xE0101010);
   super.extractRenderState(g,mx,my,pt);
   g.centeredText(font,Component.literal("PING MOD SETTINGS"),x+w/2,y+16,0xFFFF5555);
@@ -87,8 +90,9 @@ public final class CoveredBlocksScreen extends Screen {
    int by=y+42,py=by+headH+gap+(int)(4*(row+gap)*blockAnim),myy=py+headH+gap+(int)((row+gap)*particleAnim);
    int memoryY=myy-scrollOffset+headH+gap+2*(row+gap);
    int sliderY=myy-scrollOffset+headH+gap+3*(row+gap);
-   if(inside(mx,my,bx,memoryY,bw,row)){MemoryConfig.setEnabled(!MemoryConfig.isEnabled());selected=7;return true;}
-   if(inside(mx,my,bx,sliderY,bw,row)){
+   int viewportTop=y+38,viewportBottom=doneY-8;
+   if(fullyVisible(memoryY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,memoryY,bw,row)){MemoryConfig.setEnabled(!MemoryConfig.isEnabled());selected=7;return true;}
+   if(fullyVisible(sliderY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,sliderY,bw,row)){
     int left=bx+22,right=bx+bw-22;
     double ratio=Math.max(0.0,Math.min(1.0,(mx-left)/(double)Math.max(1,right-left)));
     int maxGb=MemoryConfig.getRecommendedMaximumGb();
@@ -114,6 +118,7 @@ public final class CoveredBlocksScreen extends Screen {
  private void drawSetting(GuiGraphicsExtractor g,int px,int py,int pw,int ph,int i,float a,int mx,int my){if(a<=.01f)return;rounded(g,px,py,pw,ph,alpha(inside(mx,my,px,py,pw,ph)?0xFF494949:0xFF303030,a));g.centeredText(font,label(i),px+pw/2,py+(ph-8)/2,alpha(0xFFFFFFFF,a));}
  private static int alpha(int c,float a){return (Math.max(0,Math.min(255,(int)(a*255)))<<24)|(c&0xffffff);}
  private static void arrow(GuiGraphicsExtractor g,int cx,int cy,float a){int s=5;if(a<.5f){g.fill(cx-2,cy-s,cx,cy+s+1,0xffffffff);g.fill(cx,cy-s+2,cx+3,cy+s-1,0xffffffff);g.fill(cx+3,cy-s+4,cx+5,cy+s-3,0xffffffff);}else{g.fill(cx-s,cy-2,cx+s+1,cy,0xffffffff);g.fill(cx-s+2,cy,cx+s-1,cy+3,0xffffffff);g.fill(cx-s+4,cy+3,cx+s-3,cy+5,0xffffffff);}}
+ private static boolean fullyVisible(int itemY,int itemHeight,int viewportTop,int viewportBottom){return itemY>=viewportTop&&itemY+itemHeight<=viewportBottom;}
  private static boolean inside(double mx,double my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
  private static void rounded(GuiGraphicsExtractor g,int x,int y,int w,int h,int c){int r=Math.min(9,Math.min(w/2,h/2));g.fill(x+r,y,x+w-r,y+h,c);g.fill(x,y+r,x+w,y+h-r,c);for(int q=0;q<r;q++){double dy=r-q-.5;int inset=(int)Math.ceil(r-Math.sqrt(r*r-dy*dy));g.fill(x+inset,y+q,x+w-inset,y+q+1,c);g.fill(x+inset,y+h-q-1,x+w-inset,y+h-q,c);}}
 }
