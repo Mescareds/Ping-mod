@@ -2,6 +2,7 @@ package com.example.pingmod.client;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.example.pingmod.client.MemoryConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -125,7 +126,7 @@ public final class CoveredBlocksScreen extends Screen {
  }
  @Override public boolean mouseClicked(MouseButtonEvent event,boolean doubleClick){
   double mx=event.x(), my=event.y();
-  if(event.button()!=0) return super.mouseClicked(event,doubleClick);
+  if(event.button()!=InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event,doubleClick);
 
   int bx=x+18,bw=contentW,headH=row+7;
   int by=y+42;
