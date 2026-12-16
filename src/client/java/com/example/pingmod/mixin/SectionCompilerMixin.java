@@ -31,8 +31,10 @@ abstract class SectionCompilerMixin {
         SectionBufferBuilderPack builders,
         CallbackInfoReturnable<SectionCompiler.Results> cir
     ) {
-        CoveredBlockCheck.beginCompile(region, sectionPos,
-            VisibilityConfig.isSectionRenderCacheEnabled(), VisibilityConfig.isSixFaceBlockCheckEnabled());
+        if (VisibilityConfig.areCompileOptimizationsEnabled()) {
+            CoveredBlockCheck.beginCompile(region, sectionPos,
+                VisibilityConfig.isSectionRenderCacheEnabled(), VisibilityConfig.isSixFaceBlockCheckEnabled());
+        }
     }
 
     @Inject(method = "compile", at = @At("RETURN"))
@@ -43,7 +45,9 @@ abstract class SectionCompilerMixin {
         SectionBufferBuilderPack builders,
         CallbackInfoReturnable<SectionCompiler.Results> cir
     ) {
-        CoveredBlockCheck.endCompile();
+        if (VisibilityConfig.areCompileOptimizationsEnabled()) {
+            CoveredBlockCheck.endCompile();
+        }
     }
 
     @Redirect(
@@ -56,7 +60,7 @@ abstract class SectionCompilerMixin {
     )
     private RenderShape pingmod$avoidCoveredModelCollection(BlockState state) {
         RenderShape renderShape = state.getRenderShape();
-        if (renderShape != RenderShape.MODEL) {
+        if (renderShape != RenderShape.MODEL || !VisibilityConfig.isSixFaceBlockCheckEnabled()) {
             return renderShape;
         }
 
@@ -80,7 +84,11 @@ abstract class SectionCompilerMixin {
         )
     )
     private BlockState pingmod$reusePrefetchedBlockState(RenderSectionRegion region, BlockPos pos) {
-        // The per-compile cache already handles the disabled/no-cache fallback.
+        // Keep the normal Minecraft path as cheap as possible when both optional
+        // compile optimizations are OFF; do not touch a ThreadLocal per block.
+        if (!VisibilityConfig.areCompileOptimizationsEnabled()) {
+            return region.getBlockState(pos);
+        }
         return CoveredBlockCheck.getCompileBlockState(region, pos);
     }
 
