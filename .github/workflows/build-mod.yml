@@ -41,13 +41,19 @@ jobs:
           test "${#filtered[@]}" -gt 0
           sha256sum "${filtered[@]}" > build/libs/PING-MOD-26.3-SHA256SUMS.txt
 
-      - name: Upload Minecraft 26.3 mod and checksum
+      - name: Upload Minecraft 26.3 mod JAR
         uses: actions/upload-artifact@v7
         with:
           path: |
             build/libs/ping-mod-26.3-*.jar
             !build/libs/*-sources.jar
-            build/libs/PING-MOD-26.3-SHA256SUMS.txt
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload Minecraft 26.3 checksum
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/libs/PING-MOD-26.3-SHA256SUMS.txt
           archive: false
           if-no-files-found: error
 
@@ -82,12 +88,18 @@ jobs:
           test "${#filtered[@]}" -gt 0
           sha256sum "${filtered[@]}" > versions/1.21.11/build/libs/PING-MOD-1.21.11-SHA256SUMS.txt
 
-      - name: Upload Minecraft 1.21.11 mod and checksum
+      - name: Upload Minecraft 1.21.11 mod JAR
         uses: actions/upload-artifact@v7
         with:
           path: |
             versions/1.21.11/build/libs/ping-mod-1.21.11-*.jar
             !versions/1.21.11/build/libs/*-sources.jar
-            versions/1.21.11/build/libs/PING-MOD-1.21.11-SHA256SUMS.txt
+          archive: false
+          if-no-files-found: error
+
+      - name: Upload Minecraft 1.21.11 checksum
+        uses: actions/upload-artifact@v7
+        with:
+          path: versions/1.21.11/build/libs/PING-MOD-1.21.11-SHA256SUMS.txt
           archive: false
           if-no-files-found: error
