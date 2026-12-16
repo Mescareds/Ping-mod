@@ -18,6 +18,9 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 
 public class PingModClient implements ClientModInitializer {
+    private static boolean mobOcclusionWasEnabled;
+    private static boolean blockEntityCullingWasEnabled;
+
     @Override
     public void onInitializeClient() {
         Minecraft client = Minecraft.getInstance();
@@ -30,8 +33,23 @@ public class PingModClient implements ClientModInitializer {
             boolean hasPlayer = clientInstance.player != null;
             boolean spectator = hasPlayer && clientInstance.player.isSpectator();
             VisibilityConfig.updateRenderContext(hasPlayer, spectator);
-            MobOcclusionCheck.updateContext(clientInstance);
-            BlockEntityOcclusionCheck.updateContext(clientInstance.level);
+            // Avoid maintaining visibility caches on every tick when their
+            // optional render filters are disabled. Clear only on the transition
+            // to OFF so the disabled path stays allocation- and scan-free.
+            if (VisibilityConfig.isMobOcclusionEnabled()) {
+                MobOcclusionCheck.updateContext(clientInstance);
+            } else if (mobOcclusionWasEnabled) {
+                MobOcclusionCheck.clearCache();
+            }
+            mobOcclusionWasEnabled = VisibilityConfig.isMobOcclusionEnabled();
+
+            if (VisibilityConfig.isBlockEntityCullingEnabled()) {
+                BlockEntityOcclusionCheck.updateContext(clientInstance.level);
+            } else if (blockEntityCullingWasEnabled) {
+                BlockEntityOcclusionCheck.clearCache();
+            }
+            blockEntityCullingWasEnabled = VisibilityConfig.isBlockEntityCullingEnabled();
+
             ParticleCullingConfig.updatePlayerPosition(clientInstance);
             MemoryConfig.updateAdaptiveRenderDistance(clientInstance);
             if (!hasPlayer) {
