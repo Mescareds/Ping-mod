@@ -22,7 +22,7 @@ public final class VisibilityConfig {
 
     private static volatile boolean sectionRenderCacheEnabled = false;
     private static volatile boolean sixFaceBlockCheckEnabled = false;
-    private static volatile boolean blockEntityCullingEnabled = true;
+    private static volatile boolean blockEntityCullingEnabled = false;
     private static volatile boolean mobOcclusionEnabled = false;
     // Experimental static inventory layer caching is opt-in and defaults to OFF.
     private static volatile boolean inventoryStaticLayerCacheEnabled = false;
@@ -36,7 +36,7 @@ public final class VisibilityConfig {
         configPath = client.gameDirectory.toPath().resolve("config").resolve("pingmod.properties");
         Path source = Files.exists(configPath) ? configPath : backupPath();
         if (!Files.exists(source)) {
-            applyLegacyDefault(true);
+            applyLegacyDefault(false);
             updateRenderers();
             return;
         }
@@ -51,7 +51,7 @@ public final class VisibilityConfig {
             inventoryStaticLayerCacheEnabled = Boolean.parseBoolean(properties.getProperty(INVENTORY_CACHE_KEY, "false"));
         } catch (IOException | IllegalArgumentException exception) {
             PingMod.LOGGER.warn("Could not read Ping Mod settings from {}.", source, exception);
-            applyLegacyDefault(true);
+            applyLegacyDefault(false);
         }
         updateRenderers();
     }
