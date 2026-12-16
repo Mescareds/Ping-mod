@@ -40,8 +40,8 @@ public final class CoveredBlocksScreen extends Screen {
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float pt){
   layout();int bx=x+18, bw=contentW, headH=row+7;
   int by=y+42, py=by+headH+gap+(int)(4*(row+gap)*blockAnim), myy=py+headH+gap+(int)((row+gap)*particleAnim);
-  int contentBottom=myy+headH+gap+(int)(4*(row+gap)*modsAnim), viewportBottom=doneY-12;
-  maxScroll=Math.max(0,contentBottom-viewportBottom); scrollOffset=Math.max(0,Math.min(scrollOffset,maxScroll)); int sy=scrollOffset;
+  int contentBottom=myy+headH+gap+(int)(4*(row+gap)*modsAnim), maxViewportBottom=doneY-12;
+  maxScroll=Math.max(0,contentBottom-maxViewportBottom); scrollOffset=Math.max(0,Math.min(scrollOffset,maxScroll)); int sy=scrollOffset;
   int viewportTop=y+38, viewportBottom=doneY-8;
   position(blockButton,bx,by-sy,bw,headH);blockButton.active=fullyVisible(by-sy,headH,viewportTop,viewportBottom);
   position(particleButton,bx,py-sy,bw,headH);particleButton.active=fullyVisible(py-sy,headH,viewportTop,viewportBottom);
