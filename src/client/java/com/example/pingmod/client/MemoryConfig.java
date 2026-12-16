@@ -19,7 +19,7 @@ public final class MemoryConfig {
     private static boolean enabled;
     private static int targetGb = 4;
     private static boolean adaptiveRenderDistanceEnabled;
-    private static int tickCounter;
+    private static long nextCheckNanos;
     private static int preferredRenderDistance = -1;
     private static int lastAppliedRenderDistance = -1;
     private static Path configPath;
@@ -75,7 +75,7 @@ public final class MemoryConfig {
     public static void setAdaptiveRenderDistanceEnabled(boolean value) {
         if (adaptiveRenderDistanceEnabled != value) {
             adaptiveRenderDistanceEnabled = value;
-            tickCounter = 0;
+            nextCheckNanos = 0L;
             if (value) {
                 preferredRenderDistance = -1;
                 lastAppliedRenderDistance = -1;
@@ -92,8 +92,9 @@ public final class MemoryConfig {
             }
             return;
         }
-        if (++tickCounter < 200) return;
-        tickCounter = 0;
+        long now = System.nanoTime();
+        if (now < nextCheckNanos) return;
+        nextCheckNanos = now + 10_000_000_000L;
 
         int current = client.options.renderDistance().get();
         if (lastAppliedRenderDistance < 0 || current != lastAppliedRenderDistance) {
@@ -124,7 +125,7 @@ public final class MemoryConfig {
         }
         preferredRenderDistance = -1;
         lastAppliedRenderDistance = -1;
-        tickCounter = 0;
+        nextCheckNanos = 0L;
     }
 
     public static int getRecommendedMaximumGb() {
