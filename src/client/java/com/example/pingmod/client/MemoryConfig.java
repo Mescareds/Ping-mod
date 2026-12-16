@@ -87,7 +87,10 @@ public final class MemoryConfig {
     /** Optional heap-pressure safeguard; it never resizes the Java heap. */
     public static void updateAdaptiveRenderDistance(Minecraft client) {
         if (!adaptiveRenderDistanceEnabled || client.player == null || client.level == null) {
-            if (!adaptiveRenderDistanceEnabled && lastAppliedRenderDistance >= 0) {
+            // Restore the user's preferred distance when the feature is disabled
+            // OR when they leave a world. Do not leave the reduced distance active
+            // on the title screen or carry it into the next world.
+            if (lastAppliedRenderDistance >= 0) {
                 restorePreferredRenderDistance(client);
             }
             return;
