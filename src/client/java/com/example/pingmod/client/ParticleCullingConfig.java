@@ -55,7 +55,7 @@ public final class ParticleCullingConfig {
 
     /** Refreshes the player position once per tick for the per-particle hot path. */
     public static void updatePlayerPosition(Minecraft client) {
-        if (client.player == null) {
+        if (!enabled || client.player == null) {
             playerPosition = null;
             return;
         }
