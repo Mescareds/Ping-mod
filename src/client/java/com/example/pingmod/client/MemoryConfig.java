@@ -18,6 +18,10 @@ public final class MemoryConfig {
     private static final int MAX_GB = 8;
     private static boolean enabled;
     private static int targetGb = 4;
+    private static boolean adaptiveRenderDistanceEnabled;
+    private static int tickCounter;
+    private static int preferredRenderDistance = -1;
+    private static int lastAppliedRenderDistance = -1;
     private static Path configPath;
 
     private MemoryConfig() {}
@@ -31,11 +35,16 @@ public final class MemoryConfig {
                 properties.load(input);
                 enabled = Boolean.parseBoolean(properties.getProperty("enabled", "false"));
                 targetGb = Math.min(clamp(Integer.parseInt(properties.getProperty("target-gb", "4"))), getRecommendedMaximumGb());
+                adaptiveRenderDistanceEnabled = Boolean.parseBoolean(properties.getProperty("adaptive-render-distance", "false"));
             } catch (IOException | NumberFormatException exception) {
                 PingMod.LOGGER.warn("Could not read Ping Mod memory settings.", exception);
                 enabled = false;
-                targetGb = 4;
+                targetGb = Math.min(4, getRecommendedMaximumGb());
+                adaptiveRenderDistanceEnabled = false;
             }
+        } else {
+            targetGb = Math.min(4, getRecommendedMaximumGb());
+            adaptiveRenderDistanceEnabled = false;
         }
         save();
     }
@@ -44,6 +53,78 @@ public final class MemoryConfig {
     public static int getTargetGb() { return targetGb; }
     public static long getCurrentMaxHeapGb() {
         return Math.max(1L, Runtime.getRuntime().maxMemory() / (1024L * 1024L * 1024L));
+    }
+
+    public static long getUsedHeapMb() {
+        Runtime runtime = Runtime.getRuntime();
+        return Math.max(0L, (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L));
+    }
+
+    public static long getMaxHeapMb() {
+        return Math.max(1L, Runtime.getRuntime().maxMemory() / (1024L * 1024L));
+    }
+
+    public static int getHeapUsagePercent() {
+        return (int) Math.min(100L, getUsedHeapMb() * 100L / getMaxHeapMb());
+    }
+
+    public static boolean isAdaptiveRenderDistanceEnabled() {
+        return adaptiveRenderDistanceEnabled;
+    }
+
+    public static void setAdaptiveRenderDistanceEnabled(boolean value) {
+        if (adaptiveRenderDistanceEnabled != value) {
+            adaptiveRenderDistanceEnabled = value;
+            tickCounter = 0;
+            if (value) {
+                preferredRenderDistance = -1;
+                lastAppliedRenderDistance = -1;
+            }
+            save();
+        }
+    }
+
+    /** Optional heap-pressure safeguard; it never resizes the Java heap. */
+    public static void updateAdaptiveRenderDistance(Minecraft client) {
+        if (!adaptiveRenderDistanceEnabled || client.player == null || client.level == null) {
+            if (!adaptiveRenderDistanceEnabled && lastAppliedRenderDistance >= 0) {
+                restorePreferredRenderDistance(client);
+            }
+            return;
+        }
+        if (++tickCounter < 200) return;
+        tickCounter = 0;
+
+        int current = client.options.renderDistance().get();
+        if (lastAppliedRenderDistance < 0 || current != lastAppliedRenderDistance) {
+            preferredRenderDistance = current;
+            lastAppliedRenderDistance = current;
+        }
+
+        int next = current;
+        int usage = getHeapUsagePercent();
+        if (usage >= 85) {
+            next = Math.max(2, preferredRenderDistance - 2);
+        } else if (usage < 65 && current < preferredRenderDistance) {
+            next = Math.min(preferredRenderDistance, current + 1);
+        }
+
+        if (next != current) {
+            client.options.renderDistance().set(next);
+            client.options.save();
+            lastAppliedRenderDistance = next;
+        }
+    }
+
+    private static void restorePreferredRenderDistance(Minecraft client) {
+        if (preferredRenderDistance >= 2 && client.player != null
+                && client.options.renderDistance().get() == lastAppliedRenderDistance) {
+            client.options.renderDistance().set(preferredRenderDistance);
+            client.options.save();
+        }
+        preferredRenderDistance = -1;
+        lastAppliedRenderDistance = -1;
+        tickCounter = 0;
     }
 
     public static int getRecommendedMaximumGb() {
@@ -86,19 +167,20 @@ public final class MemoryConfig {
             Properties properties = new Properties();
             properties.setProperty("enabled", Boolean.toString(enabled));
             properties.setProperty("target-gb", Integer.toString(targetGb));
+            properties.setProperty("adaptive-render-distance", Boolean.toString(adaptiveRenderDistanceEnabled));
             try (var output = Files.newOutputStream(configPath)) {
                 properties.store(output, "Ping Mod memory target");
             }
 
             Path instructions = configPath.resolveSibling("pingmod-memory-arguments.txt");
             String content = enabled
-                ? "Ping Mod Memory Target: " + targetGb + " GB\n"
-                    + "Add this JVM argument in your Minecraft launcher's Java/JVM arguments:\n"
+                ? "Ping Mod startup heap target: " + targetGb + " GB\n"
+                    + "Copy this JVM argument into your launcher's Java/JVM arguments:\n"
                     + "-Xmx" + targetGb + "G\n\n"
-                    + "Restart the launcher and Minecraft after changing it.\n"
-                    + "Ping Mod cannot change the maximum heap of an already-running Java process.\n"
-                    + "Current maximum heap when this file was written: " + getCurrentMaxHeapGb() + " GB.\n"
-                : "Ping Mod Memory Boost is OFF. No JVM argument was generated.\n";
+                    + "Fully restart Minecraft for it to take effect.\n"
+                    + "This file cannot change memory while Minecraft is running.\n"
+                    + "Current maximum heap: " + getCurrentMaxHeapGb() + " GB.\n"
+                : "Ping Mod startup heap target is OFF. No JVM argument was generated.\n";
             Files.writeString(instructions, content);
         } catch (IOException exception) {
             PingMod.LOGGER.warn("Could not save Ping Mod memory target.", exception);
