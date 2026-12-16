@@ -18,6 +18,28 @@ public final class CoveredBlocksScreen extends Screen {
  private double scrollRemainder;
  private Button blockButton,particleButton,modsButton,doneButton;
  private final List<Button> controls=new ArrayList<>();
+ private final Component[] cachedLabels=new Component[7];
+ private final boolean[] cachedLabelStates=new boolean[7];
+ private Component lithiumLabel;
+ private boolean lithiumLabelState;
+ private String cachedDescription;
+ private int cachedDescriptionWidth=-1;
+ private List<net.minecraft.util.FormattedCharSequence> descriptionLines=List.of();
+ private static final Component SCREEN_TITLE=Component.literal("PING MOD SETTINGS");
+ private static final Component BLOCK_HEADER=Component.literal("BLOCK");
+ private static final Component PARTICLE_HEADER=Component.literal("PARTICLES");
+ private static final Component MODS_HEADER=Component.literal("MODS");
+ private static final Component DONE_LABEL=Component.translatable("gui.done");
+ private static final String[] DESCRIPTIONS={
+  "Caches block states while compiling chunk sections.",
+  "Checks all six neighboring faces before skipping a block.",
+  "Controls whether fully covered block entities are culled.",
+  "Controls mob occlusion while keeping mobs visible in spectator mode.",
+  "Skips rendering supported distant particles while their simulation continues.",
+  "Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.",
+  "Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.",
+  "Choose a heap target. Ping Mod writes the JVM argument to config/pingmod-memory-arguments.txt. Add it to your launcher's JVM arguments and restart Minecraft; a mod cannot resize the running Java heap."
+ };
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}
  private void layout(){
   int m=Math.max(8,Math.min(22,width/32)); w=Math.min(900,width-m*2); h=Math.min(550,height-m*2);
@@ -37,7 +59,15 @@ public final class CoveredBlocksScreen extends Screen {
  private static float step(float v,boolean open){float d=(open?1:0)-v;return Math.abs(d)<.018f?(open?1:0):v+d*.30f;}
  private boolean getValue(int i){return switch(i){case 0->VisibilityConfig.isSectionRenderCacheEnabled();case 1->VisibilityConfig.isSixFaceBlockCheckEnabled();case 2->VisibilityConfig.isBlockEntityCullingEnabled();case 3->VisibilityConfig.isMobOcclusionEnabled();case 6->VisibilityConfig.isInventoryStaticLayerCacheEnabled();default->ParticleCullingConfig.isEnabled();};}
  private void setValue(int i,boolean v){switch(i){case 0->VisibilityConfig.setSectionRenderCacheEnabled(v);case 1->VisibilityConfig.setSixFaceBlockCheckEnabled(v);case 2->VisibilityConfig.setBlockEntityCullingEnabled(v);case 3->VisibilityConfig.setMobOcclusionEnabled(v);case 6->VisibilityConfig.setInventoryStaticLayerCacheEnabled(v);default->ParticleCullingConfig.setEnabled(v);}}
- private Component label(int i){String k=switch(i){case 0->"options.pingmod.sectionRenderCache";case 1->"options.pingmod.sixFaceBlockCheck";case 2->"options.pingmod.blockEntityCulling";case 3->"options.pingmod.mobOcclusion";case 6->"options.pingmod.inventoryStaticLayerCache";default->"options.pingmod.particleCulling";};return Component.translatable(k+(getValue(i)?".on":".off"));}
+ private Component label(int i){
+  boolean value=getValue(i);
+  if(cachedLabels[i]==null||cachedLabelStates[i]!=value){
+   String k=switch(i){case 0->"options.pingmod.sectionRenderCache";case 1->"options.pingmod.sixFaceBlockCheck";case 2->"options.pingmod.blockEntityCulling";case 3->"options.pingmod.mobOcclusion";case 6->"options.pingmod.inventoryStaticLayerCache";default->"options.pingmod.particleCulling";};
+   cachedLabels[i]=Component.translatable(k+(value?".on":".off"));
+   cachedLabelStates[i]=value;
+  }
+  return cachedLabels[i];
+ }
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float pt){
   layout();int bx=x+18, bw=contentW, headH=row+7;
   int by=y+42, py=by+headH+gap+(int)(4*(row+gap)*blockAnim), myy=py+headH+gap+(int)((row+gap)*particleAnim);
@@ -54,14 +84,14 @@ public final class CoveredBlocksScreen extends Screen {
   position(doneButton,bx,doneY,bw,row);doneButton.active=true;
   rounded(g,x,y,w,h,0xD0181818);rounded(g,descX,y+12,descW,h-24,0xE0101010);
   super.extractRenderState(g,mx,my,pt);
-  g.centeredText(font,Component.literal("PING MOD SETTINGS"),x+w/2,y+16,0xFFFF5555);
+  g.centeredText(font,SCREEN_TITLE,x+w/2,y+16,0xFFFF5555);
   g.enableScissor(x+10,y+38,descX-8,doneY-8);
   drawHeader(g,"BLOCK",bx,by-sy,bw,headH,blockAnim,mx,my);
   drawHeader(g,"PARTICLES",bx,py-sy,bw,headH,particleAnim,mx,my);
   drawHeader(g,"MODS",bx,myy-sy,bw,headH,modsAnim,mx,my);
   for(int i=0;i<4;i++)drawSetting(g,bx,yy[i]-sy,bw,row,i,blockAnim,mx,my);
   drawSetting(g,bx,yy[4]-sy,bw,row,4,particleAnim,mx,my);
-  int lithiumDrawY=myy-sy+headH+gap;rounded(g,bx,lithiumDrawY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,Component.literal("Entity Optimizations: "+(LithiumToggle.isEnabled()?"ON":"OFF")),bx+bw/2,lithiumDrawY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+  int lithiumDrawY=myy-sy+headH+gap;boolean lithiumEnabled=LithiumToggle.isEnabled();if(lithiumLabel==null||lithiumLabelState!=lithiumEnabled){lithiumLabel=Component.literal("Entity Optimizations: "+(lithiumEnabled?"ON":"OFF"));lithiumLabelState=lithiumEnabled;}rounded(g,bx,lithiumDrawY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,lithiumLabel,bx+bw/2,lithiumDrawY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
   drawSetting(g,bx,myy-sy+headH+gap+row+gap,bw,row,6,modsAnim,mx,my);
   if(modsAnim>.01f){
    int memoryY=myy-sy+headH+gap+2*(row+gap);
@@ -77,11 +107,12 @@ public final class CoveredBlocksScreen extends Screen {
    rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));
   }
   g.disableScissor(); drawScrollbar(g,sy);
-  rounded(g,bx,doneY,bw,row,0xFF303030);g.centeredText(font,Component.translatable("gui.done"),bx+bw/2,doneY+(row-8)/2,0xFFFFFFFF);
+  rounded(g,bx,doneY,bw,row,0xFF303030);g.centeredText(font,DONE_LABEL,bx+bw/2,doneY+(row-8)/2,0xFFFFFFFF);
   g.centeredText(font,Component.literal("DESCRIPTION"),descX+descW/2,y+34,0xFFFF6666);
-  String[] desc={"Caches block states while compiling chunk sections.","Checks all six neighboring faces before skipping a block.","Controls whether fully covered block entities are culled.","Controls mob occlusion while keeping mobs visible in spectator mode.","Skips rendering supported distant particles while their simulation continues.","Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.","Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.","Choose a heap target. Ping Mod writes the JVM argument to config/pingmod-memory-arguments.txt. Add it to your launcher's JVM arguments and restart Minecraft; a mod cannot resize the running Java heap."};
-  String d=selected<desc.length?desc[selected]:"Choose a setting to see its description.";int ty=y+66;
-  for(net.minecraft.util.FormattedCharSequence line:font.split(Component.literal(d),descW-24)){g.centeredText(font,line,descX+descW/2,ty,0xFFEAEAEA);ty+=font.lineHeight+4;}
+  String d=selected<DESCRIPTIONS.length?DESCRIPTIONS[selected]:"Choose a setting to see its description.";int descriptionWidth=Math.max(1,descW-24);
+  if(!d.equals(cachedDescription)||descriptionWidth!=cachedDescriptionWidth){cachedDescription=d;cachedDescriptionWidth=descriptionWidth;descriptionLines=font.split(Component.literal(d),descriptionWidth);}
+  int ty=y+66;
+  for(net.minecraft.util.FormattedCharSequence line:descriptionLines){g.centeredText(font,line,descX+descW/2,ty,0xFFEAEAEA);ty+=font.lineHeight+4;}
  }
  @Override public boolean mouseClicked(MouseButtonEvent event,boolean doubleClick){
   double mx=event.x(),my=event.y();
@@ -125,7 +156,7 @@ public final class CoveredBlocksScreen extends Screen {
   rounded(g,trackX,thumbY,6,thumbH,0xFF555555);
  }
  private void position(Button b,int px,int py,int pw,int ph){b.setX(px);b.setY(py);b.setWidth(pw);b.setHeight(ph);}
- private void drawHeader(GuiGraphicsExtractor g,String name,int px,int py,int pw,int ph,float a,int mx,int my){rounded(g,px,py,pw,ph,inside(mx,my,px,py,pw,ph)?0xFFFF5555:0xFFDA2929);g.centeredText(font,Component.literal(name),px+pw/2,py+(ph-8)/2,0xFFFFFFFF);arrow(g,px+pw-20,py+ph/2,a);}
+ private void drawHeader(GuiGraphicsExtractor g,String name,int px,int py,int pw,int ph,float a,int mx,int my){rounded(g,px,py,pw,ph,inside(mx,my,px,py,pw,ph)?0xFFFF5555:0xFFDA2929);Component heading=switch(name){case "BLOCK"->BLOCK_HEADER;case "PARTICLES"->PARTICLE_HEADER;default->MODS_HEADER;};g.centeredText(font,heading,px+pw/2,py+(ph-8)/2,0xFFFFFFFF);arrow(g,px+pw-20,py+ph/2,a);}
  private void drawSetting(GuiGraphicsExtractor g,int px,int py,int pw,int ph,int i,float a,int mx,int my){if(a<=.01f)return;rounded(g,px,py,pw,ph,alpha(inside(mx,my,px,py,pw,ph)?0xFF494949:0xFF303030,a));g.centeredText(font,label(i),px+pw/2,py+(ph-8)/2,alpha(0xFFFFFFFF,a));}
  private static int alpha(int c,float a){return (Math.max(0,Math.min(255,(int)(a*255)))<<24)|(c&0xffffff);}
  private static void arrow(GuiGraphicsExtractor g,int cx,int cy,float a){int s=5;if(a<.5f){g.fill(cx-2,cy-s,cx,cy+s+1,0xffffffff);g.fill(cx,cy-s+2,cx+3,cy+s-1,0xffffffff);g.fill(cx+3,cy-s+4,cx+5,cy+s-3,0xffffffff);}else{g.fill(cx-s,cy-2,cx+s+1,cy,0xffffffff);g.fill(cx-s+2,cy,cx+s-1,cy+3,0xffffffff);g.fill(cx-s+4,cy+3,cx+s-3,cy+5,0xffffffff);}}
