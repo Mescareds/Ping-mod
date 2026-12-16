@@ -1,66 +1,17 @@
 package com.example.pingmod.mixin;
 
-import com.example.pingmod.client.SectionVisibilityRayCache;
 import net.minecraft.client.renderer.SectionOcclusionGraph;
-import net.minecraft.client.renderer.ViewArea;
-import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import net.minecraft.world.phys.Vec3;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import org.joml.Vector3d;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.Coerce;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.Queue;
-import java.util.function.Consumer;
-
+/**
+ * Keep Minecraft's section visibility graph untouched.
+ *
+ * Vanilla already performs camera-based section occlusion using each compiled
+ * section's VisGraph/VisibilitySet data. The former Ping Mod ray-cache redirect
+ * replaced a pure Vector3d distance query with stateful logic that could mutate
+ * the caller's Vector3d and return cached traversal results. That is unsafe for
+ * the graph's visibility walk, so retain the vanilla implementation.
+ */
 @Mixin(SectionOcclusionGraph.class)
 abstract class SectionOcclusionGraphMixin {
-    @Shadow
-    private ViewArea viewArea;
-
-    @Inject(method = "runUpdates", at = @At("HEAD"), require = 0)
-    private void pingmod$beginRayCache(
-        @Coerce Object storage,
-        Vec3 cameraPos,
-        Queue<?> queue,
-        boolean smartCull,
-        Consumer<?> onSectionAdded,
-        LongOpenHashSet emptySections,
-        LongOpenHashSet loadedChunks,
-        CallbackInfo ci
-    ) {
-        Object nodeMap = SectionGraphStorageAccessor.pingmod$getSectionToNodeMap(storage);
-        SectionVisibilityRayCache.begin(this.viewArea, nodeMap, cameraPos, smartCull);
-    }
-
-    @Inject(method = "runUpdates", at = @At("RETURN"), require = 0)
-    private void pingmod$endRayCache(
-        @Coerce Object storage,
-        Vec3 cameraPos,
-        Queue<?> queue,
-        boolean smartCull,
-        Consumer<?> onSectionAdded,
-        LongOpenHashSet emptySections,
-        LongOpenHashSet loadedChunks,
-        CallbackInfo ci
-    ) {
-        SectionVisibilityRayCache.end();
-    }
-
-    @Redirect(
-        method = "runUpdates",
-        at = @At(
-            value = "INVOKE",
-            target = "Lorg/joml/Vector3d;distanceSquared(DDD)D"
-        ),
-        require = 0
-    )
-    private double pingmod$reuseVisibilityRay(Vector3d point, double cameraX, double cameraY, double cameraZ) {
-        return SectionVisibilityRayCache.distanceSquared(point, cameraX, cameraY, cameraZ);
-    }
 }
