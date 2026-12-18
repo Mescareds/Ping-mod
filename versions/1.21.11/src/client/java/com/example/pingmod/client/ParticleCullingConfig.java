@@ -18,7 +18,7 @@ public final class ParticleCullingConfig {
     private static final double MAX_RENDER_DISTANCE = 96.0;
     private static final double MAX_RENDER_DISTANCE_SQUARED = MAX_RENDER_DISTANCE * MAX_RENDER_DISTANCE;
 
-    private static volatile boolean enabled = true;
+    private static volatile boolean enabled = false;
     private static volatile PlayerPosition playerPosition;
     private static Path configPath;
 
@@ -34,9 +34,9 @@ public final class ParticleCullingConfig {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(configPath)) {
             properties.load(input);
-            enabled = Boolean.parseBoolean(properties.getProperty(ENABLED_KEY, "true"));
+            enabled = Boolean.parseBoolean(properties.getProperty(ENABLED_KEY, "false"));
         } catch (IOException | IllegalArgumentException exception) {
-            enabled = true;
+            enabled = false;
         }
     }
 
@@ -54,7 +54,7 @@ public final class ParticleCullingConfig {
 
     /** Refreshes player coordinates once per client tick for the particle hot path. */
     public static void updatePlayerPosition(Minecraft client) {
-        if (client.player == null) {
+        if (!enabled || client.player == null) {
             playerPosition = null;
             return;
         }
