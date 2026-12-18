@@ -18,7 +18,7 @@ public final class ParticleCullingConfig {
     private static final double MAX_RENDER_DISTANCE = 96.0;
     private static final double MAX_RENDER_DISTANCE_SQUARED = MAX_RENDER_DISTANCE * MAX_RENDER_DISTANCE;
 
-    private static volatile boolean enabled = true;
+    private static volatile boolean enabled = false;
     // One immutable snapshot is published per tick; each particle needs only one volatile read.
     private static volatile PlayerPosition playerPosition;
     private static Path configPath;
@@ -35,9 +35,9 @@ public final class ParticleCullingConfig {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(configPath)) {
             properties.load(input);
-            enabled = Boolean.parseBoolean(properties.getProperty(ENABLED_KEY, "true"));
+            enabled = Boolean.parseBoolean(properties.getProperty(ENABLED_KEY, "false"));
         } catch (IOException | IllegalArgumentException exception) {
-            enabled = true;
+            enabled = false;
         }
     }
 
