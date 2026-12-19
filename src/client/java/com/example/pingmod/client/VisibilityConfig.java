@@ -95,7 +95,12 @@ public final class VisibilityConfig {
 
     public static void setEnabled(boolean value) { setSixFaceBlockCheckEnabled(value); }
     public static void setSectionRenderCacheEnabled(boolean value) {
-        if (sectionRenderCacheEnabled != value) { sectionRenderCacheEnabled = value; updateCompileOptimizationFlag(); save(); }
+        if (sectionRenderCacheEnabled != value) {
+            sectionRenderCacheEnabled = value;
+            updateCompileOptimizationFlag();
+            updateRenderers();
+            save();
+        }
     }
     public static void setSixFaceBlockCheckEnabled(boolean value) {
         if (sixFaceBlockCheckEnabled != value) {
