@@ -46,7 +46,7 @@ public final class VisibilityConfig {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(source)) {
             properties.load(input);
-            boolean legacy = Boolean.parseBoolean(properties.getProperty(LEGACY_KEY, "true"));
+            boolean legacy = Boolean.parseBoolean(properties.getProperty(LEGACY_KEY, "false"));
             sectionRenderCacheEnabled = Boolean.parseBoolean(properties.getProperty(SECTION_CACHE_KEY, "false"));
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
             blockEntityCullingEnabled = Boolean.parseBoolean(properties.getProperty(BLOCK_ENTITY_KEY, Boolean.toString(legacy)));
