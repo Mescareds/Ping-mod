@@ -180,4 +180,5 @@ public final class MobOcclusionCheck {
             this.lastAccessGameTime = gameTime;
             this.fullyOccluded = fullyOccluded;
         }
-    }}
+    }
+}
