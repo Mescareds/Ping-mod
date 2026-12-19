@@ -15,7 +15,7 @@ public final class PingModSodiumConfig implements ConfigEntryPoint {
                     .addOption(builder.createBooleanOption(Identifier.parse("pingmod:particle_culling"))
                         .setName(Component.translatable("options.pingmod.particleCulling"))
                         .setTooltip(Component.translatable("options.pingmod.particleCulling.tooltip"))
-                        .setDefaultValue(true)
+                        .setDefaultValue(false)
                         .setBinding(ParticleCullingConfig::setEnabled, ParticleCullingConfig::isEnabled)
                         .setStorageHandler(() -> {})
                     )
