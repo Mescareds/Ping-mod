@@ -56,8 +56,14 @@ public final class MobOcclusionCheck {
         playerAvailable = true;
 
         if (lastPruneGameTime == Long.MIN_VALUE || gameTime - lastPruneGameTime >= CACHE_PRUNE_INTERVAL_TICKS) {
+            boolean removedEntity = OCCLUSION_CACHE.keySet().removeIf(Entity::isRemoved);
             OCCLUSION_CACHE.entrySet().removeIf(entry ->
                 gameTime - entry.getValue().lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
+            // A removed mob is the invalidation signal: refresh the remaining
+            // visibility results only after an entity leaves the world.
+            if (removedEntity) {
+                OCCLUSION_CACHE.clear();
+            }
             lastPruneGameTime = gameTime;
         }
     }
@@ -72,45 +78,22 @@ public final class MobOcclusionCheck {
             return false;
         }
 
-        long gameTime = cachedGameTime;
         CachedResult cached = OCCLUSION_CACHE.get(entity);
         if (cached != null) {
-            cached.lastAccessGameTime = gameTime;
-        }
-        if (cached != null && cached.fullyOccluded
-            && cached.needsMovementRefresh(mob.getBoundingBox(), cameraX, cameraY, cameraZ)) {
-            // A previously hidden mob becomes visible immediately when either it or
-            // the camera moves; wait for its staggered slot before raycasting again.
-            int movementRefreshSlot = (int) gameTime & REFRESH_SLOT_MASK;
-            if ((entity.getId() & REFRESH_SLOT_MASK) != movementRefreshSlot) {
-                return false;
-            }
-        }
-        if (cached != null && !cached.needsRefresh(gameTime)
-            && !cached.needsMovementRefresh(mob.getBoundingBox(), cameraX, cameraY, cameraZ)) {
+            cached.lastAccessGameTime = cachedGameTime;
             return cached.fullyOccluded;
         }
 
-        // Spread expensive visibility refreshes across ticks instead of raycasting
-        // every mob on the same frame when their eight-tick caches expire together.
-        int refreshSlot = (int) gameTime & REFRESH_SLOT_MASK;
-        if ((entity.getId() & REFRESH_SLOT_MASK) != refreshSlot) {
-            return cached != null && cached.fullyOccluded
-                && !cached.needsMovementRefresh(mob.getBoundingBox(), cameraX, cameraY, cameraZ);
-        }
-
-        // When full, preserve existing hot entries and fail open for new entities.
-        // Clearing the map here caused a burst of fresh raycasts across the next frames.
-        if (cached == null && OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES) {
+        // Do not recalculate because the camera or mob moved. New entities are
+        // checked once; existing results are invalidated when a mob is removed.
+        if (OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES) {
             return false;
         }
 
         boolean fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ));
-        if (cached == null) {
-            cached = new CachedResult();
-            OCCLUSION_CACHE.put(entity, cached);
-        }
-        cached.update(mob.getBoundingBox(), cameraX, cameraY, cameraZ, gameTime, fullyOccluded);
+        cached = new CachedResult();
+        OCCLUSION_CACHE.put(entity, cached);
+        cached.update(mob.getBoundingBox(), cameraX, cameraY, cameraZ, cachedGameTime, fullyOccluded);
         return fullyOccluded;
     }
 
