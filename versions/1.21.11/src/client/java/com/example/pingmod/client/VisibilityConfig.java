@@ -50,7 +50,7 @@ public final class VisibilityConfig {
         if (Files.exists(backupPath) && read(backupPath)) {
             PingMod.LOGGER.warn("Loaded Ping Mod settings from backup file.");
         } else {
-            sectionRenderCacheEnabled = sixFaceBlockCheckEnabled = blockEntityCullingEnabled = mobOcclusionEnabled = true;
+            sectionRenderCacheEnabled = sixFaceBlockCheckEnabled = blockEntityCullingEnabled = mobOcclusionEnabled = false;
         }
         updateCompileOptimizationFlag();
         updateRenderFlag();
@@ -64,7 +64,7 @@ public final class VisibilityConfig {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(path)) {
             properties.load(input);
-            boolean legacy = Boolean.parseBoolean(properties.getProperty(ENABLED_KEY, "true"));
+            boolean legacy = Boolean.parseBoolean(properties.getProperty(ENABLED_KEY, "false"));
             sectionRenderCacheEnabled = Boolean.parseBoolean(properties.getProperty(SECTION_CACHE_KEY, Boolean.toString(legacy)));
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
             blockEntityCullingEnabled = Boolean.parseBoolean(properties.getProperty(BLOCK_ENTITY_KEY, Boolean.toString(legacy)));
