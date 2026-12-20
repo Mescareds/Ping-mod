@@ -7,7 +7,7 @@ package com.example.pingmod.worldgen;
  */
 public final class CarveYCache {
     private static final ThreadLocal<double[]> SCRATCH =
-            ThreadLocal.withInitial(() -> new double[512]);
+            ThreadLocal.withInitial(() -> new double[0]);
 
     private CarveYCache() {
     }
