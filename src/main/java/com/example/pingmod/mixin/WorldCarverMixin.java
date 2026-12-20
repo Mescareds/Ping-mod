@@ -48,13 +48,7 @@ public interface WorldCarverMixin {
                     ((long) maxXIndex - minXIndex + 1L) * ((long) maxZIndex - minZIndex + 1L);
             boolean cacheY = horizontalColumnBounds > 1L;
             double[] yDistances = null;
-            if (cacheY) {
-                int yCount = Math.max(0, maxY - minY);
-                yDistances = CarveYCache.acquire(yCount);
-                for (int worldY = maxY; worldY > minY; worldY--) {
-                    yDistances[worldY - minY - 1] = (worldY - 0.5 - y) / verticalRadius;
-                }
-            }
+            boolean yDistancesReady = false;
 
             for (int xIndex = minXIndex; xIndex <= maxXIndex; xIndex++) {
                 int worldX = chunkPos.getBlockX(xIndex);
@@ -64,6 +58,15 @@ public interface WorldCarverMixin {
                     int worldZ = chunkPos.getBlockZ(zIndex);
                     double zd = (worldZ + 0.5 - z) / horizontalRadius;
                     if (!(xd * xd + zd * zd >= 1.0)) {
+                        if (cacheY && !yDistancesReady) {
+                            int yCount = Math.max(0, maxY - minY);
+                            yDistances = CarveYCache.acquire(yCount);
+                            for (int worldY = maxY; worldY > minY; worldY--) {
+                                yDistances[worldY - minY - 1] = (worldY - 0.5 - y) / verticalRadius;
+                            }
+                            yDistancesReady = true;
+                        }
+
                         for (int worldY = maxY; worldY > minY; worldY--) {
                             double yd = cacheY
                                     ? yDistances[worldY - minY - 1]
