@@ -23,6 +23,8 @@ public final class MobOcclusionCheck {
     private static long cachedGameTime = Long.MIN_VALUE;
     private static long lastPruneGameTime = Long.MIN_VALUE;
     private static boolean playerAvailable;
+    private static final int MAX_CHECKS_PER_TICK = 32;
+    private static int checksThisTick;
 
     private MobOcclusionCheck() {
     }
@@ -33,6 +35,7 @@ public final class MobOcclusionCheck {
         cachedGameTime = Long.MIN_VALUE;
         lastPruneGameTime = Long.MIN_VALUE;
         playerAvailable = false;
+        checksThisTick = 0;
     }
 
     /** Updates shared world/tick context once, outside the per-entity render hot path. */
@@ -49,6 +52,9 @@ public final class MobOcclusionCheck {
             OCCLUSION_CACHE.clear();
             cachedLevel = level;
             lastPruneGameTime = Long.MIN_VALUE;
+        }
+        if (cachedGameTime != gameTime) {
+            checksThisTick = 0;
         }
         cachedGameTime = gameTime;
         playerAvailable = true;
@@ -86,6 +92,12 @@ public final class MobOcclusionCheck {
             return false;
         }
 
+        // Fail open when the shared tick budget is exhausted.
+        // Never hide a mob using a result from an old camera position.
+        if (checksThisTick >= MAX_CHECKS_PER_TICK) {
+            return false;
+        }
+        checksThisTick++;
         boolean fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ));
         cached = new CachedResult(cachedGameTime, fullyOccluded, cameraX, cameraY, cameraZ);
         OCCLUSION_CACHE.put(entity, cached);
