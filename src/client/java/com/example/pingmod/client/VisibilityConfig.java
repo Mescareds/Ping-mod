@@ -29,6 +29,7 @@ public final class VisibilityConfig {
     // One cheap hot-path flag avoids ThreadLocal/cache work for every compiled block
     // when both compile-time optimizations are disabled.
     private static volatile boolean compileOptimizationsEnabled = false;
+    private static volatile boolean leafCullingEnabled = false;
     private static volatile boolean playerPresent;
     private static volatile boolean spectator;
     private static Path configPath;
@@ -46,6 +47,7 @@ public final class VisibilityConfig {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(source)) {
             properties.load(input);
+            leafCullingEnabled = Boolean.parseBoolean(properties.getProperty("leaf-culling", "false"));
             boolean legacy = Boolean.parseBoolean(properties.getProperty(LEGACY_KEY, "false"));
             sectionRenderCacheEnabled = false;
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
@@ -82,6 +84,14 @@ public final class VisibilityConfig {
     public static boolean isInventoryStaticLayerCacheEnabled() { return inventoryStaticLayerCacheEnabled; }
 
     // Compatibility aliases for older menu/integration code.
+    public static boolean isLeafCullingEnabled() { return leafCullingEnabled; }
+    public static void setLeafCullingEnabled(boolean value) {
+        if (leafCullingEnabled != value) {
+            leafCullingEnabled = value;
+            updateRenderers();
+            save();
+        }
+    }
     public static boolean isEnabled() { return sixFaceBlockCheckEnabled; }
     public static boolean shouldFilterCoveredBlocks() { return sixFaceBlockCheckEnabled; }
     public static boolean shouldFilterCoveredMobs() {
@@ -128,6 +138,7 @@ public final class VisibilityConfig {
         if (configPath == null) return;
         Path temporaryPath = configPath.resolveSibling(configPath.getFileName() + ".tmp");
         Properties properties = new Properties();
+        properties.setProperty("leaf-culling", Boolean.toString(leafCullingEnabled));
         properties.setProperty(SECTION_CACHE_KEY, Boolean.toString(sectionRenderCacheEnabled));
         properties.setProperty(SIX_FACE_KEY, Boolean.toString(sixFaceBlockCheckEnabled));
         properties.setProperty(BLOCK_ENTITY_KEY, Boolean.toString(blockEntityCullingEnabled));
