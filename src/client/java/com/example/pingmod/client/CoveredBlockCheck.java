@@ -40,7 +40,7 @@ public final class CoveredBlockCheck {
         if (cache == null) {
             return region.getBlockState(pos);
         }
-        if (cache.active && cache.sixFaceEnabled) {
+        if (cache.active && cache.sixFaceEnabled && cache.region == region) {
             cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
             cache.hasCurrentPos = true;
             cache.visibilityCheckDone = false;
@@ -49,14 +49,7 @@ public final class CoveredBlockCheck {
         if (cache.active && cache.stateCacheEnabled && cache.region == region) {
             int index = cache.indexOrMinusOne(pos);
             if (index >= 0) {
-                if (cache.generations[index] == cache.generation) {
-                    return cache.states[index];
-                }
-
-                BlockState state = region.getBlockState(pos);
-                cache.states[index] = state;
-                cache.generations[index] = cache.generation;
-                return state;
+                return cache.stateAt(pos, index);
             }
         }
 
@@ -65,8 +58,13 @@ public final class CoveredBlockCheck {
 
     public static boolean isCurrentBlockCovered() {
         CompileCache cache = COMPILE_CACHE.get();
-        return cache != null && cache.active && cache.sixFaceEnabled && cache.hasCurrentPos
-            && cache.region != null && isFullyOccluded(cache.region, cache.currentPos);
+        if (cache == null || !cache.active || !cache.sixFaceEnabled || !cache.hasCurrentPos
+                || cache.region == null) return false;
+        if (!cache.visibilityCheckDone) {
+            cache.currentBlockFullyOccluded = checkFullyOccluded(cache.region, cache.currentPos, cache);
+            cache.visibilityCheckDone = true;
+        }
+        return cache.currentBlockFullyOccluded;
     }
 
     public static boolean isFullyOccluded(BlockAndTintGetter level, BlockPos pos) {
@@ -88,7 +86,7 @@ public final class CoveredBlockCheck {
     }
 
     private static boolean checkFullyOccluded(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
+        BlockPos.MutableBlockPos neighbor = cache == null ? NEIGHBOR_POS.get() : cache.neighbor;
 
         neighbor.setWithOffset(pos, 0, 1, 0);
         if (!isNeighborSolidRender(level, neighbor, cache)) {
@@ -122,30 +120,13 @@ public final class CoveredBlockCheck {
                 if (cache.solidGenerations[index] == cache.generation) {
                     return cache.solidRender[index] != 0;
                 }
-                boolean solid = getNeighborState(level, pos, cache).isSolidRender();
+                boolean solid = cache.stateAt(pos, index).isSolidRender();
                 cache.solidRender[index] = (byte) (solid ? 1 : 0);
                 cache.solidGenerations[index] = cache.generation;
                 return solid;
             }
         }
         return level.getBlockState(pos).isSolidRender();
-    }
-
-    private static BlockState getNeighborState(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        if (cache != null && cache.active && cache.stateCacheEnabled && cache.region == level) {
-            int index = cache.indexOrMinusOne(pos);
-            if (index >= 0) {
-                if (cache.generations[index] == cache.generation) {
-                    return cache.states[index];
-                }
-
-                BlockState state = level.getBlockState(pos);
-                cache.states[index] = state;
-                cache.generations[index] = cache.generation;
-                return state;
-            }
-        }
-        return level.getBlockState(pos);
     }
 
     private static final class CompileCache {
@@ -162,9 +143,18 @@ public final class CoveredBlockCheck {
         private boolean stateCacheEnabled;
         private boolean sixFaceEnabled;
         private final BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos();
+        private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
         private boolean hasCurrentPos;
         private boolean visibilityCheckDone;
         private boolean currentBlockFullyOccluded;
+
+        private BlockState stateAt(BlockPos pos, int index) {
+            if (generations[index] != generation) {
+                states[index] = region.getBlockState(pos);
+                generations[index] = generation;
+            }
+            return states[index];
+        }
 
         private void begin(RenderSectionRegion region, SectionPos sectionPos,
                            boolean stateCacheEnabled, boolean sixFaceEnabled) {

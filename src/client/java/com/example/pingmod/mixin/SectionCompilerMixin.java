@@ -45,9 +45,8 @@ abstract class SectionCompilerMixin {
         SectionBufferBuilderPack builders,
         CallbackInfoReturnable<SectionCompiler.Results> cir
     ) {
-        if (VisibilityConfig.areCompileOptimizationsEnabled()) {
-            CoveredBlockCheck.endCompile();
-        }
+        // An option can change on the client thread while a worker is building a mesh.
+        CoveredBlockCheck.endCompile();
     }
 
     @Redirect(
@@ -80,7 +79,7 @@ abstract class SectionCompilerMixin {
         method = "compile",
         at = @At(
             value = "INVOKE",
-            target = "net/minecraft/client/renderer/chunk/RenderSectionRegion.getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
+            target = "Lnet/minecraft/client/renderer/chunk/RenderSectionRegion;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
         )
     )
     private BlockState pingmod$reusePrefetchedBlockState(RenderSectionRegion region, BlockPos pos) {

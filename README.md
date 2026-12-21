@@ -10,7 +10,15 @@ The separate Minecraft 1.21.11 project remains OpenGL-only; it does not add Vulk
 
 ## Rendering optimizations
 
-During chunk rendering, a block model is omitted only when full solid blocks enclose it on all six sides. If any side is open, the block remains visible from that side. Glass and other non-solid blocks do not count as covers. This block optimization also works in spectator mode. Fully enclosed block entities are skipped, and mobs fully hidden behind solid blocks are skipped in normal play while remaining visible in spectator mode.
+**Cave visibility (26.3)** runs when Minecraft builds a section for rendering. Ping Mod groups adjacent open blocks into rows and checks which section faces connect through those rows. Minecraft still decides which sections to draw. This also works when revisiting saved terrain. Ping Mod leaves cave generation and saved blocks alone. Renderers that bypass Minecraft's `VisGraph` use their own visibility checks.
+
+The standalone checks in `verification/` compare all 36 face pairs with Minecraft 26.3, test projected section coverage across different camera positions and openings, and check real block states on all six sides. Run them on the client classpath with the compiled Ping Mod classes and without a Mixin launcher, so the reference graph stays vanilla.
+
+**Block Culling** uses the existing Six-Face Block Check preference. Enable it under Video Settings or in the Ping Mod menu. It skips individual block models enclosed on all six sides. On Minecraft's terrain renderer, it also looks for opaque terrain throughout the current draw list. A hill, floor or wall can hide entire 16×16×16 sections of a cave or building, even across chunk boundaries.
+
+The check runs from the render camera on each frame. The mod tests up to two candidate depths per direction. It skips a section only when one solid layer covers its full projected bounds, including a safety margin. Windows, transparent blocks, missing meshes and fading sections cannot fill gaps in that layer. Partial sections and uncertain cases stay drawn. Some hidden geometry can remain, especially behind irregular shapes or inside a partly visible section.
+
+Moving the camera doesn't rebuild terrain. The feature leaves world generation, mob logic and block entity settings alone. Renderers that replace Minecraft's terrain draw path, including Sodium, may bypass this optimization.
 
 **Particle culling:** single-quad particles more than 96 blocks from the camera are skipped during render-state extraction. Particle ticking and simulation continue, so distant effects are not frozen or deleted. Vanilla frustum culling still applies. The option can be toggled in Ping Mod's settings or Sodium's mod options when Sodium is installed. It is enabled by default and stored separately in `config/pingmod-particles.properties`.
 
@@ -46,17 +54,13 @@ The built mod jar will be `build/libs/ping-mod-26.3-2.0.jar`.
 
 Version 2.0 includes a responsive settings screen designed to adapt to Minecraft's scaled GUI dimensions, with rounded controls and a separate description panel. Existing visibility and particle-culling toggles remain available.
 
-## Adaptive memory management
+## Memory settings
 
-Ping Mod samples Java heap pressure every 10 seconds. When usage reaches the configured high-water mark, it lowers render distance by two chunks (down to a minimum of six). When usage falls below the low-water mark, it restores the player's preferred distance one chunk at a time. The feature respects manual render-distance changes and restores the preferred value when leaving a world.
+Under **Ping Mod Settings → Mods**, drag the RAM slider to choose a startup target. Its right edge matches the current game's maximum Java heap, including fractional GB allocations. At 2 GB or below the slider stays at the allocated maximum. Releasing the mouse saves the choice in `config/pingmod-memory.properties`. Old targets above the current limit are clamped on load.
 
-Settings are stored in `config/pingmod-memory.properties`:
+Turning on **RAM instructions** writes the selected value to `config/pingmod-memory-arguments.txt`. Changing the actual allocation requires setting it in the launcher and restarting Minecraft. The slider adjusts to the new limit at startup. Ping Mod leaves launcher profiles alone.
 
-- `adaptive-render-distance=true` enables or disables automatic adjustment.
-- `high-heap-percent=85` sets the pressure threshold (50–95).
-- `low-heap-percent=65` sets the recovery threshold (30 to at least 5 points below the high threshold).
-
-This reduces client chunk demand; it does not change the launcher's JVM maximum heap. Multiplayer server TPS remains controlled by the server. Ping Mod's client-side optimizations can help local frame pacing and loading, but cannot speed up a remote server's simulation.
+**Automatic Render Distance** is independent and off by default. Every 10 seconds it checks heap usage. At 85% or higher it reduces the preferred render distance by two chunks, with a minimum of two. Below 65% it restores one chunk at a time. It respects manual changes and restores the preferred distance when leaving the world.
 
 
 ## Bundled libraries and optimizations

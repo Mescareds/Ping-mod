@@ -16,6 +16,7 @@ public final class CoveredBlocksScreen extends Screen {
  private boolean blockOpen,particlesOpen,modsOpen;
  private float blockAnim,particleAnim,modsAnim;
  private int selected,scrollOffset,maxScroll;
+ private int memoryPreview=-1;
  private double scrollRemainder;
  private Button blockButton,particleButton,modsButton,doneButton;
  private final List<Button> controls=new ArrayList<>();
@@ -33,13 +34,13 @@ public final class CoveredBlocksScreen extends Screen {
  private static final Component DONE_LABEL=Component.translatable("gui.done");
  private static final String[] DESCRIPTIONS={
   "Caches block states while compiling chunk sections.",
-  "Checks all six neighboring faces before skipping a block.",
+  "Skips enclosed blocks and sections fully hidden by solid terrain. The check follows your camera and keeps openings visible. Uses Minecraft's terrain renderer.",
   "Controls whether fully covered block entities are culled.",
   "Controls mob occlusion while keeping mobs visible in spectator mode.",
   "Skips rendering supported distant particles while their simulation continues.",
   "Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.",
   "Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.",
-  "Choose a startup heap target. Ping Mod writes an -Xmx argument to config/pingmod-memory-arguments.txt; add it to your launcher and restart Minecraft. This cannot resize the running Java heap.",
+  "Drag to choose a RAM target up to this game's limit. Enable RAM instructions to save the value in config/pingmod-memory-arguments.txt. Apply it in your launcher and restart.",
   "Automatically lowers render distance by 2 chunks at 85% heap use, then restores it by 1 chunk per 10 seconds below 65%. Off by default. This does not increase the Java heap."
  };
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}
@@ -98,22 +99,22 @@ public final class CoveredBlocksScreen extends Screen {
   if(modsAnim>.01f){
    int memoryY=myy-sy+headH+gap+2*(row+gap);
    rounded(g,bx,memoryY,bw,row,alpha(0xFF303030,modsAnim));
-   g.centeredText(font,Component.literal("Generate Startup RAM Argument: "+(MemoryConfig.isEnabled()?"ON":"OFF")),bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+   g.centeredText(font,Component.literal("RAM instructions: "+(MemoryConfig.isEnabled()?"ON":"OFF")),bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    int sliderY=myy-sy+headH+gap+3*(row+gap);
    rounded(g,bx,sliderY,bw,row,alpha(0xFF303030,modsAnim));
-   g.centeredText(font,Component.literal("Startup RAM Target: "+MemoryConfig.getTargetGb()+" GB"),bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
+   int target=memoryPreview>=0?memoryPreview:MemoryConfig.getTargetMb();
+   g.centeredText(font,Component.literal(MemoryConfig.targetLabel(target)),bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
    int trackLeft=bx+22,trackRight=bx+bw-22,trackY=sliderY+row-6;
    g.fill(trackLeft,trackY-1,trackRight,trackY+1,alpha(0xFF777777,modsAnim));
-   int maxGb=MemoryConfig.getRecommendedMaximumGb();
-   int knobX=trackLeft+(trackRight-trackLeft)*(MemoryConfig.getTargetGb()-2)/Math.max(1,maxGb-2);
+   int knobX=trackLeft+(int)Math.round((trackRight-trackLeft)*MemoryConfig.sliderPosition(target));
    rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));
    int adaptiveY=myy-sy+headH+gap+4*(row+gap);
    rounded(g,bx,adaptiveY,bw,row,alpha(0xFF303030,modsAnim));
    g.centeredText(font,Component.literal("Automatic Render Distance: "+(MemoryConfig.isAdaptiveRenderDistanceEnabled()?"ON":"OFF")),bx+bw/2,adaptiveY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    int heapY=myy-sy+headH+gap+5*(row+gap);
    rounded(g,bx,heapY,bw,row,alpha(0xFF303030,modsAnim));
-   long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaxHeapMb();
-   String heapText="Heap: "+(used/1024)+"."+(used%1024*10/1024)+" / "+(max/1024)+" GB ("+MemoryConfig.getHeapUsagePercent()+"%)";
+   long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaximumMb();
+   String heapText="Used "+used+" / "+max+" MB";
    g.centeredText(font,Component.literal(heapText),bx+bw/2,heapY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
   }
   g.disableScissor(); drawScrollbar(g,sy);
@@ -179,10 +180,7 @@ public final class CoveredBlocksScreen extends Screen {
    }
    int sliderY=lithiumY+3*(row+gap);
    if(fullyVisible(sliderY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,sliderY,bw,row)){
-    int left=bx+22,right=bx+bw-22;
-    double ratio=Math.max(0.0,Math.min(1.0,(mx-left)/(double)Math.max(1,right-left)));
-    int maxGb=MemoryConfig.getRecommendedMaximumGb();
-    MemoryConfig.setTargetGb(2+(int)Math.round(ratio*(maxGb-2)));
+    memoryPreview=memoryAt(mx);
     selected=7;return true;
    }
    int adaptiveY=lithiumY+4*(row+gap);
@@ -191,6 +189,29 @@ public final class CoveredBlocksScreen extends Screen {
    }
   }
   return super.mouseClicked(event,doubleClick);
+ }
+ private int memoryAt(double mx){
+  return MemoryConfig.sliderValue((mx-(x+18+22))/Math.max(1,contentW-44));
+ }
+ @Override public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){
+  if(memoryPreview>=0&&event.button()==InputConstants.MOUSE_BUTTON_LEFT){
+   memoryPreview=memoryAt(event.x());
+   return true;
+  }
+  return super.mouseDragged(event,dx,dy);
+ }
+ @Override public boolean mouseReleased(MouseButtonEvent event){
+  if(memoryPreview>=0&&event.button()==InputConstants.MOUSE_BUTTON_LEFT){
+   // Commit only on release so dragging never writes a file each frame.
+   MemoryConfig.setTargetMb(memoryAt(event.x()));
+   memoryPreview=-1;
+   return true;
+  }
+  return super.mouseReleased(event);
+ }
+ @Override public void removed(){
+  memoryPreview=-1;
+  super.removed();
  }
  @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){
   if(mx>=x&&mx<descX-8&&my>=y+38&&my<doneY-8&&maxScroll>0){

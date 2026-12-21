@@ -14,10 +14,13 @@ import net.minecraft.client.Minecraft;
  * resized by a mod.
  */
 public final class MemoryConfig {
-    private static final int MIN_GB = 2;
-    private static final int MAX_GB = 8;
+    // The current instance's Java heap limit is the upper bound, even if the
+    // computer has more physical RAM. Keep non-whole allocations exact.
+    private static final int MAX_MB = (int) Math.min(Integer.MAX_VALUE, getMaxHeapMb());
+    private static final int MIN_MB = Math.min(2048, MAX_MB);
+    private static final int STEP_MB = 256;
     private static boolean enabled;
-    private static int targetGb = 4;
+    private static int targetMb = Math.min(4096, MAX_MB);
     private static boolean adaptiveRenderDistanceEnabled;
     private static long nextCheckNanos;
     private static int preferredRenderDistance = -1;
@@ -27,32 +30,57 @@ public final class MemoryConfig {
     private MemoryConfig() {}
 
     public static void load(Minecraft client) {
-        Path configDir = client.gameDirectory.toPath().resolve("config");
+        loadDirectory(client.gameDirectory.toPath().resolve("config"));
+    }
+
+    static void loadDirectory(Path configDir) {
         configPath = configDir.resolve("pingmod-memory.properties");
+        enabled = false;
+        targetMb = Math.min(4096, MAX_MB);
+        adaptiveRenderDistanceEnabled = false;
         if (Files.exists(configPath)) {
             Properties properties = new Properties();
             try (var input = Files.newInputStream(configPath)) {
                 properties.load(input);
                 enabled = Boolean.parseBoolean(properties.getProperty("enabled", "false"));
-                targetGb = Math.min(clamp(Integer.parseInt(properties.getProperty("target-gb", "4"))), getRecommendedMaximumGb());
+                // Accept the original whole-GB settings as well as fractional targets.
+                targetMb = clamp(properties.containsKey("target-mb")
+                    ? Integer.parseInt(properties.getProperty("target-mb"))
+                    : 1024L * Integer.parseInt(properties.getProperty("target-gb", "4")));
                 adaptiveRenderDistanceEnabled = Boolean.parseBoolean(properties.getProperty("adaptive-render-distance", "false"));
-            } catch (IOException | NumberFormatException exception) {
+            } catch (IOException | IllegalArgumentException exception) {
                 PingMod.LOGGER.warn("Could not read Ping Mod memory settings.", exception);
                 enabled = false;
-                targetGb = Math.min(4, getRecommendedMaximumGb());
+                targetMb = Math.min(4096, MAX_MB);
                 adaptiveRenderDistanceEnabled = false;
             }
-        } else {
-            targetGb = Math.min(4, getRecommendedMaximumGb());
-            adaptiveRenderDistanceEnabled = false;
         }
         save();
     }
 
     public static boolean isEnabled() { return enabled; }
-    public static int getTargetGb() { return targetGb; }
-    public static long getCurrentMaxHeapGb() {
-        return Math.max(1L, Runtime.getRuntime().maxMemory() / (1024L * 1024L * 1024L));
+    public static int getTargetMb() { return targetMb; }
+    public static int getMaximumMb() { return MAX_MB; }
+
+    public static int sliderValue(double fraction) {
+        double ratio = Math.clamp(fraction, 0.0, 1.0);
+        if (ratio == 1.0) return MAX_MB;
+        double distance = ratio * (MAX_MB - MIN_MB);
+        long regular = Math.round(distance / STEP_MB) * STEP_MB;
+        // Include an exact endpoint even when the heap isn't a multiple of the step.
+        if (MAX_MB - MIN_MB - distance < Math.abs(regular - distance)) return MAX_MB;
+        return clamp(MIN_MB + regular);
+    }
+
+    public static double sliderPosition(int value) {
+        return MAX_MB == MIN_MB ? 1.0 : (clamp(value) - MIN_MB) / (double) (MAX_MB - MIN_MB);
+    }
+
+    public static String targetLabel(int value) {
+        if (value % 1024 == 0 && MAX_MB % 1024 == 0) {
+            return "RAM " + value / 1024 + " / " + MAX_MB / 1024 + " GB";
+        }
+        return "RAM " + value + " / " + MAX_MB + " MB";
     }
 
     public static long getUsedHeapMb() {
@@ -131,20 +159,6 @@ public final class MemoryConfig {
         nextCheckNanos = 0L;
     }
 
-    public static int getRecommendedMaximumGb() {
-        long totalBytes = Runtime.getRuntime().maxMemory();
-        try {
-            var bean = java.lang.management.ManagementFactory.getOperatingSystemMXBean();
-            if (bean instanceof com.sun.management.OperatingSystemMXBean extended) {
-                totalBytes = extended.getTotalMemorySize();
-            }
-        } catch (LinkageError | SecurityException ignored) {
-            // Use the conservative fallback below if OS memory information is unavailable.
-        }
-        long totalGb = Math.max(4L, totalBytes / (1024L * 1024L * 1024L));
-        return (int) Math.max(MIN_GB, Math.min(MAX_GB, totalGb - 4L));
-    }
-
     public static void setEnabled(boolean value) {
         if (enabled != value) {
             enabled = value;
@@ -152,16 +166,16 @@ public final class MemoryConfig {
         }
     }
 
-    public static void setTargetGb(int value) {
-        int safeValue = Math.min(clamp(value), getRecommendedMaximumGb());
-        if (targetGb != safeValue) {
-            targetGb = safeValue;
+    public static void setTargetMb(int value) {
+        int safeValue = clamp(value);
+        if (targetMb != safeValue) {
+            targetMb = safeValue;
             save();
         }
     }
 
-    private static int clamp(int value) {
-        return Math.max(MIN_GB, Math.min(MAX_GB, value));
+    private static int clamp(long value) {
+        return (int) Math.clamp(value, MIN_MB, MAX_MB);
     }
 
     private static void save() {
@@ -170,7 +184,8 @@ public final class MemoryConfig {
             Files.createDirectories(configPath.getParent());
             Properties properties = new Properties();
             properties.setProperty("enabled", Boolean.toString(enabled));
-            properties.setProperty("target-gb", Integer.toString(targetGb));
+            if (targetMb % 1024 == 0) properties.setProperty("target-gb", Integer.toString(targetMb / 1024));
+            else properties.setProperty("target-mb", Integer.toString(targetMb));
             properties.setProperty("adaptive-render-distance", Boolean.toString(adaptiveRenderDistanceEnabled));
             try (var output = Files.newOutputStream(configPath)) {
                 properties.store(output, "Ping Mod memory target");
@@ -178,12 +193,13 @@ public final class MemoryConfig {
 
             Path instructions = configPath.resolveSibling("pingmod-memory-arguments.txt");
             String content = enabled
-                ? "Ping Mod startup heap target: " + targetGb + " GB\n"
-                    + "Copy this JVM argument into your launcher's Java/JVM arguments:\n"
-                    + "-Xmx" + targetGb + "G\n\n"
+                ? "Ping Mod startup heap target is " + targetMb + " MB.\n"
+                    + "In Modrinth, set this instance's memory allocation to " + targetMb + " MB.\n"
+                    + "For launchers using JVM arguments, replace the existing -Xmx option with\n"
+                    + "-Xmx" + targetMb + "M\n\n"
                     + "Fully restart Minecraft for it to take effect.\n"
                     + "This file cannot change memory while Minecraft is running.\n"
-                    + "Current maximum heap: " + getCurrentMaxHeapGb() + " GB.\n"
+                    + "The current maximum heap is " + MAX_MB + " MB.\n"
                 : "Ping Mod startup heap target is OFF. No JVM argument was generated.\n";
             Files.writeString(instructions, content);
         } catch (IOException exception) {
