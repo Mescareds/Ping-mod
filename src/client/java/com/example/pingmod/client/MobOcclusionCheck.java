@@ -77,19 +77,17 @@ public final class MobOcclusionCheck {
         }
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
-        if (cached != null) {
+        if (cached != null && cached.matchesCamera(cameraX, cameraY, cameraZ)) {
             cached.lastAccessGameTime = cachedGameTime;
             return cached.fullyOccluded;
         }
 
-        // Do not recalculate because the camera or mob moved. New entities are
-        // checked once; existing results are invalidated when a mob is removed.
-        if (OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES) {
+        if (cached == null && OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES) {
             return false;
         }
 
         boolean fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ));
-        cached = new CachedResult(cachedGameTime, fullyOccluded);
+        cached = new CachedResult(cachedGameTime, fullyOccluded, cameraX, cameraY, cameraZ);
         OCCLUSION_CACHE.put(entity, cached);
         return fullyOccluded;
     }
@@ -176,9 +174,18 @@ public final class MobOcclusionCheck {
         private long lastAccessGameTime;
         private final boolean fullyOccluded;
 
-        private CachedResult(long gameTime, boolean fullyOccluded) {
+        private final double cameraX, cameraY, cameraZ;
+
+        private CachedResult(long gameTime, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ) {
             this.lastAccessGameTime = gameTime;
             this.fullyOccluded = fullyOccluded;
+            this.cameraX = cameraX;
+            this.cameraY = cameraY;
+            this.cameraZ = cameraZ;
+        }
+
+        private boolean matchesCamera(double x, double y, double z) {
+            return cameraX == x && cameraY == y && cameraZ == z;
         }
     }
 }
