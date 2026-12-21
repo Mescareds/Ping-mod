@@ -99,8 +99,11 @@ public final class MobOcclusionCheck {
         }
         checksThisTick++;
         boolean fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ));
-        cached = new CachedResult(cachedGameTime, fullyOccluded, cameraX, cameraY, cameraZ);
-        OCCLUSION_CACHE.put(entity, cached);
+        if (cached == null) {
+            cached = new CachedResult();
+            OCCLUSION_CACHE.put(entity, cached);
+        }
+        cached.update(cachedGameTime, fullyOccluded, cameraX, cameraY, cameraZ);
         return fullyOccluded;
     }
 
@@ -184,11 +187,11 @@ public final class MobOcclusionCheck {
 
     private static final class CachedResult {
         private long lastAccessGameTime;
-        private final boolean fullyOccluded;
+        private boolean fullyOccluded;
 
-        private final double cameraX, cameraY, cameraZ;
+        private double cameraX, cameraY, cameraZ;
 
-        private CachedResult(long gameTime, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ) {
+        private void update(long gameTime, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ) {
             this.lastAccessGameTime = gameTime;
             this.fullyOccluded = fullyOccluded;
             this.cameraX = cameraX;
