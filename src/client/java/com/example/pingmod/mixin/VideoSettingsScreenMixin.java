@@ -5,6 +5,9 @@ import com.example.pingmod.client.ParticleCullingConfig;
 import com.example.pingmod.mixin.accessor.OptionsSubScreenAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.network.chat.Component;
+import java.util.List;
 import net.minecraft.client.gui.components.OptionsList;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -56,6 +59,7 @@ abstract class VideoSettingsScreenMixin {
             }
         );
 
+        list.addSmall(List.of(new StringWidget(310, 20, Component.literal("Ping Mod"), Minecraft.getInstance().font)));
         list.addSmall(sectionCacheOption, sixFaceOption);
         list.addSmall(blockEntityOption, mobOption);
         list.addSmall(particleOption);
