@@ -19,6 +19,12 @@ public final class CoveredBlocksScreen extends Screen {
  private double scrollRemainder;
  private Button blockButton,particleButton,modsButton,doneButton;
  private final List<Button> controls=new ArrayList<>();
+ private final int[] rowPositions=new int[5];
+ private static final Component DESCRIPTION_HEADER=Component.literal("DESCRIPTION");
+ private Component ramToggleLabel, ramTargetLabel, adaptiveLabel, heapLabel;
+ private boolean ramToggleState, adaptiveState;
+ private int ramTarget=-1, heapPercent=-1;
+ private long heapUsed=-1, heapMax=-1;
  private final Component[] cachedLabels=new Component[7];
  private final boolean[] cachedLabelStates=new boolean[7];
  private Component lithiumLabel;
@@ -79,7 +85,7 @@ public final class CoveredBlocksScreen extends Screen {
   position(blockButton,bx,by-sy,bw,headH);blockButton.active=fullyVisible(by-sy,headH,viewportTop,viewportBottom);
   position(particleButton,bx,py-sy,bw,headH);particleButton.active=fullyVisible(py-sy,headH,viewportTop,viewportBottom);
   position(modsButton,bx,myy-sy,bw,headH);modsButton.active=fullyVisible(myy-sy,headH,viewportTop,viewportBottom);
-  int[] yy={by+headH+gap,by+headH+gap+row+gap,by+headH+gap+2*(row+gap),by+headH+gap+3*(row+gap),py+headH+gap};
+  int[] yy=rowPositions; for(int i=0;i<4;i++)yy[i]=by+headH+gap+i*(row+gap); yy[4]=py+headH+gap;
   for(int i=0;i<5;i++){Button b=controls.get(i);int itemY=yy[i]-sy;position(b,bx,itemY,bw,row);b.setMessage(label(i));b.active=(i<4?blockAnim>.97f:particleAnim>.97f)&&fullyVisible(itemY,row,viewportTop,viewportBottom);}
   Button lithiumControl=controls.get(5);int lithiumY=myy-sy+headH+gap;position(lithiumControl,bx,lithiumY,bw,row);lithiumControl.active=modsAnim>.97f&&fullyVisible(lithiumY,row,viewportTop,viewportBottom);
   Button inventoryCacheControl=controls.get(6);int inventoryY=myy-sy+headH+gap+row+gap;position(inventoryCacheControl,bx,inventoryY,bw,row);inventoryCacheControl.setMessage(label(6));inventoryCacheControl.active=modsAnim>.97f&&fullyVisible(inventoryY,row,viewportTop,viewportBottom);
@@ -98,10 +104,12 @@ public final class CoveredBlocksScreen extends Screen {
   if(modsAnim>.01f){
    int memoryY=myy-sy+headH+gap+2*(row+gap);
    rounded(g,bx,memoryY,bw,row,alpha(0xFF303030,modsAnim));
-   g.centeredText(font,Component.literal("Generate Startup RAM Argument: "+(MemoryConfig.isEnabled()?"ON":"OFF")),bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+   boolean ramEnabled=MemoryConfig.isEnabled(); if(ramToggleLabel==null||ramToggleState!=ramEnabled){ramToggleState=ramEnabled;ramToggleLabel=Component.literal("Generate Startup RAM Argument: "+(ramEnabled?"ON":"OFF"));}
+   g.centeredText(font,ramToggleLabel,bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    int sliderY=myy-sy+headH+gap+3*(row+gap);
    rounded(g,bx,sliderY,bw,row,alpha(0xFF303030,modsAnim));
-   g.centeredText(font,Component.literal("Startup RAM Target: "+MemoryConfig.getTargetGb()+" GB"),bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
+   int target=MemoryConfig.getTargetGb(); if(ramTargetLabel==null||ramTarget!=target){ramTarget=target;ramTargetLabel=Component.literal("Startup RAM Target: "+target+" GB");}
+   g.centeredText(font,ramTargetLabel,bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
    int trackLeft=bx+22,trackRight=bx+bw-22,trackY=sliderY+row-6;
    g.fill(trackLeft,trackY-1,trackRight,trackY+1,alpha(0xFF777777,modsAnim));
    int maxGb=MemoryConfig.getRecommendedMaximumGb();
@@ -109,16 +117,18 @@ public final class CoveredBlocksScreen extends Screen {
    rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));
    int adaptiveY=myy-sy+headH+gap+4*(row+gap);
    rounded(g,bx,adaptiveY,bw,row,alpha(0xFF303030,modsAnim));
-   g.centeredText(font,Component.literal("Automatic Render Distance: "+(MemoryConfig.isAdaptiveRenderDistanceEnabled()?"ON":"OFF")),bx+bw/2,adaptiveY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+   boolean adaptive=MemoryConfig.isAdaptiveRenderDistanceEnabled(); if(adaptiveLabel==null||adaptiveState!=adaptive){adaptiveState=adaptive;adaptiveLabel=Component.literal("Automatic Render Distance: "+(adaptive?"ON":"OFF"));}
+   g.centeredText(font,adaptiveLabel,bx+bw/2,adaptiveY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    int heapY=myy-sy+headH+gap+5*(row+gap);
    rounded(g,bx,heapY,bw,row,alpha(0xFF303030,modsAnim));
    long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaxHeapMb();
-   String heapText="Heap: "+(used/1024)+"."+(used%1024*10/1024)+" / "+(max/1024)+" GB ("+MemoryConfig.getHeapUsagePercent()+"%)";
-   g.centeredText(font,Component.literal(heapText),bx+bw/2,heapY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+   int percent=MemoryConfig.getHeapUsagePercent(); long usedTenths=used/1024*10+used%1024*10/1024; long maxGbLabel=max/1024;
+   if(heapLabel==null||heapUsed!=usedTenths||heapMax!=maxGbLabel||heapPercent!=percent){heapUsed=usedTenths;heapMax=maxGbLabel;heapPercent=percent;heapLabel=Component.literal("Heap: "+(usedTenths/10)+"."+(usedTenths%10)+" / "+maxGbLabel+" GB ("+percent+"%)");}
+   g.centeredText(font,heapLabel,bx+bw/2,heapY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
   }
   g.disableScissor(); drawScrollbar(g,sy);
   rounded(g,bx,doneY,bw,row,0xFF303030);g.centeredText(font,DONE_LABEL,bx+bw/2,doneY+(row-8)/2,0xFFFFFFFF);
-  g.centeredText(font,Component.literal("DESCRIPTION"),descX+descW/2,y+34,0xFFFF6666);
+  g.centeredText(font,DESCRIPTION_HEADER,descX+descW/2,y+34,0xFFFF6666);
   String d=selected<DESCRIPTIONS.length?DESCRIPTIONS[selected]:"Choose a setting to see its description.";int descriptionWidth=Math.max(1,descW-24);
   if(!d.equals(cachedDescription)||descriptionWidth!=cachedDescriptionWidth){cachedDescription=d;cachedDescriptionWidth=descriptionWidth;descriptionLines=font.split(Component.literal(d),descriptionWidth);}
   int ty=y+66;
