@@ -33,8 +33,8 @@ public final class CoveredBlocksScreen extends Screen {
  private static final Component MODS_HEADER=Component.literal("MODS");
  private static final Component DONE_LABEL=Component.translatable("gui.done");
  private static final String[] DESCRIPTIONS={
-  "Caches block states while compiling chunk sections.",
-  "Skips enclosed blocks and sections fully hidden by solid terrain. The check follows your camera and keeps openings visible. Uses Minecraft's terrain renderer.",
+  "Reuses block reads while Minecraft builds a chunk section. Sodium uses its own block data.",
+  "Skips enclosed block models in Minecraft and Sodium. Minecraft's renderer also checks if solid terrain hides a whole section from the camera.",
   "Controls whether fully covered block entities are culled.",
   "Controls mob occlusion while keeping mobs visible in spectator mode.",
   "Skips rendering supported distant particles while their simulation continues.",

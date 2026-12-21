@@ -18,7 +18,15 @@ The standalone checks in `verification/` compare all 36 face pairs with Minecraf
 
 The check runs from the render camera on each frame. The mod tests up to two candidate depths per direction. It skips a section only when one solid layer covers its full projected bounds, including a safety margin. Windows, transparent blocks, missing meshes and fading sections cannot fill gaps in that layer. Partial sections and uncertain cases stay drawn. Some hidden geometry can remain, especially behind irregular shapes or inside a partly visible section.
 
-Moving the camera doesn't rebuild terrain. The feature leaves world generation, mob logic and block entity settings alone. Renderers that replace Minecraft's terrain draw path, including Sodium, may bypass this optimization.
+Moving the camera doesn't rebuild terrain. The feature leaves world generation, mob logic and block entity settings alone.
+
+### Building chunk sections
+
+With **Block Culling** enabled, workers check 16 neighboring block positions at a time. Each bit in a row represents one solid block. Combining adjacent rows identifies enclosed blocks without checking the same six neighbors for every model. Blocks at the edge of a section still check the actual neighboring section. Each build starts with fresh coverage data.
+
+On Minecraft's renderer, **Section Render Cache** reuses block states between these checks and the normal meshing pass. With both options enabled a block inside the section is read at most once by this pass. The separate `SectionRowsCheck` test compares the result with individual block reads for all four combinations of these options.
+
+On Sodium 0.9.4 for Minecraft 26.3, **Block Culling** checks solid models using Sodium's own section data. It leaves fluid rendering, block entities and Sodium's section visibility graph alone. The camera-based whole-section filter is specific to Minecraft's built-in renderer. Sodium is optional.
 
 **Particle culling:** single-quad particles more than 96 blocks from the camera are skipped during render-state extraction. Particle ticking and simulation continue, so distant effects are not frozen or deleted. Vanilla frustum culling still applies. The option can be toggled in Ping Mod's settings or Sodium's mod options when Sodium is installed. It is enabled by default and stored separately in `config/pingmod-particles.properties`.
 
@@ -26,7 +34,7 @@ The covered-block setting remains available in **Options → Video Settings** an
 
 ## Performance work
 
-The section compiler reuses block-state reads within each section build and avoids repeated cache-index calculations. Visibility checks are reused for the current block, block-entity visibility is cached within a game tick, and mob occlusion results are cached with age and movement invalidation. Version 2.0 includes the responsive settings-menu layout and updated rounded controls alongside the existing rendering optimizations. Performance impact varies by scene and hardware; FPS improvements must be measured in-game rather than assumed.
+Block-entity visibility is cached within a game tick, and mob occlusion results are cached with age and movement invalidation. Version 2.0 includes the responsive settings-menu layout and updated rounded controls. Performance varies by scene and hardware. Compare frame times in the same world and at the same render distance.
 
 All optimizations retain normal rendering as a fallback if visibility checks fail.
 
