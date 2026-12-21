@@ -116,23 +116,27 @@ public final class CoveredBlockCheck {
     }
 
     private static boolean isNeighborSolidRender(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        if (cache != null && cache.active && cache.stateCacheEnabled && cache.region == level) {
+        if (cache != null && cache.active && cache.sixFaceEnabled && cache.region == level) {
             int index = cache.indexOrMinusOne(pos);
             if (index >= 0) {
-                if (cache.solidGenerations[index] == cache.generation) {
-                    return cache.solidRender[index] != 0;
+                byte cached = cache.solidRender[index];
+                if (cached != 0) {
+                    return cached == 2;
                 }
                 BlockState state;
-                if (cache.generations[index] == cache.generation) {
-                    state = cache.states[index];
+                if (cache.stateCacheEnabled) {
+                    if (cache.generations[index] == cache.generation) {
+                        state = cache.states[index];
+                    } else {
+                        state = level.getBlockState(pos);
+                        cache.states[index] = state;
+                        cache.generations[index] = cache.generation;
+                    }
                 } else {
                     state = level.getBlockState(pos);
-                    cache.states[index] = state;
-                    cache.generations[index] = cache.generation;
                 }
                 boolean solid = state.isSolidRender();
-                cache.solidRender[index] = (byte) (solid ? 1 : 0);
-                cache.solidGenerations[index] = cache.generation;
+                cache.solidRender[index] = (byte) (solid ? 2 : 1);
                 return solid;
             }
         }
@@ -143,7 +147,6 @@ public final class CoveredBlockCheck {
         private BlockState[] states;
         private int[] generations;
         private byte[] solidRender;
-        private int[] solidGenerations;
         private RenderSectionRegion region;
         private int minX;
         private int minY;
@@ -165,31 +168,34 @@ public final class CoveredBlockCheck {
             this.sixFaceEnabled = sixFaceEnabled;
             this.hasCurrentPos = false;
             this.visibilityCheckDone = false;
-            if (!stateCacheEnabled) {
-                // Six-face checks do not use the section state cache. Release its
-                // large per-worker arrays instead of retaining unused memory.
+            if (stateCacheEnabled) {
+                if (this.states == null) {
+                    this.states = new BlockState[4096];
+                    this.generations = new int[4096];
+                    this.generation = 0;
+                }
+            } else {
                 this.states = null;
                 this.generations = null;
-                this.solidRender = null;
-                this.solidGenerations = null;
                 this.generation = 0;
-                return;
             }
 
-            if (this.states == null) {
-                this.states = new BlockState[4096];
-                this.generations = new int[4096];
-                this.solidRender = new byte[4096];
-                this.solidGenerations = new int[4096];
+            if (sixFaceEnabled) {
+                if (this.solidRender == null) {
+                    this.solidRender = new byte[4096];
+                } else {
+                    java.util.Arrays.fill(this.solidRender, (byte) 0);
+                }
+            } else {
+                this.solidRender = null;
             }
 
             BlockPos origin = sectionPos.origin();
             this.minX = origin.getX();
             this.minY = origin.getY();
             this.minZ = origin.getZ();
-            if (++this.generation == 0) {
+            if (stateCacheEnabled && ++this.generation == 0) {
                 java.util.Arrays.fill(this.generations, 0);
-                java.util.Arrays.fill(this.solidGenerations, 0);
                 this.generation = 1;
             }
         }
