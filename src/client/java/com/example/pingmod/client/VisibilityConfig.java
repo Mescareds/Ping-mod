@@ -31,6 +31,10 @@ public final class VisibilityConfig {
     private static volatile boolean compileOptimizationsEnabled = false;
     private static volatile boolean leafCullingEnabled = false;
     private static volatile int leafCullingDistance = 16;
+    private static volatile boolean smoothCameraEnabled;
+    private static volatile int smoothCameraStrength = 20;
+    private static volatile boolean motionBlurEnabled;
+    private static volatile int motionBlurStrength = 15;
     private static volatile boolean playerPresent;
     private static volatile boolean spectator;
     private static Path configPath;
@@ -48,6 +52,10 @@ public final class VisibilityConfig {
         Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(source)) {
             properties.load(input);
+            smoothCameraEnabled = Boolean.parseBoolean(properties.getProperty("smooth-camera", "false"));
+            smoothCameraStrength = readPercent(properties, "smooth-camera-strength", 20);
+            motionBlurEnabled = Boolean.parseBoolean(properties.getProperty("motion-blur", "false"));
+            motionBlurStrength = readPercent(properties, "motion-blur-strength", 15);
             leafCullingEnabled = Boolean.parseBoolean(properties.getProperty("leaf-culling", "false"));
             try {
                 leafCullingDistance = clampLeafDistance(Integer.parseInt(properties.getProperty("leaf-culling-distance", "16")));
@@ -140,6 +148,30 @@ public final class VisibilityConfig {
         if (inventoryStaticLayerCacheEnabled != value) { inventoryStaticLayerCacheEnabled = value; save(); }
     }
 
+    private static int clampPercent(int value) { return Math.max(0, Math.min(100, value)); }
+    private static int readPercent(Properties properties, String key, int fallback) {
+        try { return clampPercent(Integer.parseInt(properties.getProperty(key, Integer.toString(fallback)))); }
+        catch (NumberFormatException ignored) { return fallback; }
+    }
+    public static boolean isSmoothCameraEnabled() { return smoothCameraEnabled; }
+    public static int getSmoothCameraStrength() { return smoothCameraStrength; }
+    public static boolean isMotionBlurEnabled() { return motionBlurEnabled; }
+    public static int getMotionBlurStrength() { return motionBlurStrength; }
+    public static void setSmoothCameraEnabled(boolean value) {
+        if (smoothCameraEnabled != value) { smoothCameraEnabled = value; save(); }
+    }
+    public static void setSmoothCameraStrength(int value) {
+        value = clampPercent(value);
+        if (smoothCameraStrength != value) { smoothCameraStrength = value; save(); }
+    }
+    public static void setMotionBlurEnabled(boolean value) {
+        if (motionBlurEnabled != value) { motionBlurEnabled = value; save(); }
+    }
+    public static void setMotionBlurStrength(int value) {
+        value = clampPercent(value);
+        if (motionBlurStrength != value) { motionBlurStrength = value; save(); }
+    }
+
     private static void updateRenderers() {
         Minecraft client = Minecraft.getInstance();
         if (client.level != null) client.levelExtractor.allChanged();
@@ -153,6 +185,10 @@ public final class VisibilityConfig {
         if (configPath == null) return;
         Path temporaryPath = configPath.resolveSibling(configPath.getFileName() + ".tmp");
         Properties properties = new Properties();
+        properties.setProperty("smooth-camera", Boolean.toString(smoothCameraEnabled));
+        properties.setProperty("smooth-camera-strength", Integer.toString(smoothCameraStrength));
+        properties.setProperty("motion-blur", Boolean.toString(motionBlurEnabled));
+        properties.setProperty("motion-blur-strength", Integer.toString(motionBlurStrength));
         properties.setProperty("leaf-culling-distance", Integer.toString(leafCullingDistance));
         properties.setProperty("leaf-culling", Boolean.toString(leafCullingEnabled));
         properties.setProperty(SECTION_CACHE_KEY, Boolean.toString(sectionRenderCacheEnabled));
