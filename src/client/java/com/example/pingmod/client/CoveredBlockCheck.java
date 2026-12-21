@@ -65,8 +65,15 @@ public final class CoveredBlockCheck {
 
     public static boolean isCurrentBlockCovered() {
         CompileCache cache = COMPILE_CACHE.get();
-        return cache != null && cache.active && cache.sixFaceEnabled && cache.hasCurrentPos
-            && cache.region != null && isFullyOccluded(cache.region, cache.currentPos);
+        if (cache == null || !cache.active || !cache.sixFaceEnabled
+                || !cache.hasCurrentPos || cache.region == null) {
+            return false;
+        }
+        if (!cache.visibilityCheckDone) {
+            cache.currentBlockFullyOccluded = checkFullyOccluded(cache.region, cache.currentPos, cache);
+            cache.visibilityCheckDone = true;
+        }
+        return cache.currentBlockFullyOccluded;
     }
 
     public static boolean isFullyOccluded(BlockAndTintGetter level, BlockPos pos) {
