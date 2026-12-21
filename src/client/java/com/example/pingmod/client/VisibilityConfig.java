@@ -30,6 +30,7 @@ public final class VisibilityConfig {
     // when both compile-time optimizations are disabled.
     private static volatile boolean compileOptimizationsEnabled = false;
     private static volatile boolean leafCullingEnabled = false;
+    private static volatile int leafCullingDistance = 16;
     private static volatile boolean playerPresent;
     private static volatile boolean spectator;
     private static Path configPath;
@@ -48,6 +49,11 @@ public final class VisibilityConfig {
         try (InputStream input = Files.newInputStream(source)) {
             properties.load(input);
             leafCullingEnabled = Boolean.parseBoolean(properties.getProperty("leaf-culling", "false"));
+            try {
+                leafCullingDistance = clampLeafDistance(Integer.parseInt(properties.getProperty("leaf-culling-distance", "16")));
+            } catch (NumberFormatException ignored) {
+                leafCullingDistance = 16;
+            }
             boolean legacy = Boolean.parseBoolean(properties.getProperty(LEGACY_KEY, "false"));
             sectionRenderCacheEnabled = false;
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
@@ -84,6 +90,15 @@ public final class VisibilityConfig {
     public static boolean isInventoryStaticLayerCacheEnabled() { return inventoryStaticLayerCacheEnabled; }
 
     // Compatibility aliases for older menu/integration code.
+    private static int clampLeafDistance(int value) { return Math.max(0, Math.min(128, value)); }
+    public static int getLeafCullingDistance() { return leafCullingDistance; }
+    public static void setLeafCullingDistance(int value) {
+        int distance = clampLeafDistance(value);
+        if (leafCullingDistance != distance) {
+            leafCullingDistance = distance;
+            save();
+        }
+    }
     public static boolean isLeafCullingEnabled() { return leafCullingEnabled; }
     public static void setLeafCullingEnabled(boolean value) {
         if (leafCullingEnabled != value) {
@@ -138,6 +153,7 @@ public final class VisibilityConfig {
         if (configPath == null) return;
         Path temporaryPath = configPath.resolveSibling(configPath.getFileName() + ".tmp");
         Properties properties = new Properties();
+        properties.setProperty("leaf-culling-distance", Integer.toString(leafCullingDistance));
         properties.setProperty("leaf-culling", Boolean.toString(leafCullingEnabled));
         properties.setProperty(SECTION_CACHE_KEY, Boolean.toString(sectionRenderCacheEnabled));
         properties.setProperty(SIX_FACE_KEY, Boolean.toString(sixFaceBlockCheckEnabled));
