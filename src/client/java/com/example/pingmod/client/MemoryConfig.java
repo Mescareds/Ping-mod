@@ -18,10 +18,8 @@ public final class MemoryConfig {
     private static final int MAX_GB = 8;
     private static boolean enabled;
     private static int targetGb = 4;
+    // Preserve the old preference for downgrades. This build never adjusts view distance.
     private static boolean adaptiveRenderDistanceEnabled;
-    private static long nextCheckNanos;
-    private static int preferredRenderDistance = -1;
-    private static int lastAppliedRenderDistance = -1;
     private static Path configPath;
 
     private MemoryConfig() {}
@@ -66,69 +64,6 @@ public final class MemoryConfig {
 
     public static int getHeapUsagePercent() {
         return (int) Math.min(100L, getUsedHeapMb() * 100L / getMaxHeapMb());
-    }
-
-    public static boolean isAdaptiveRenderDistanceEnabled() {
-        return adaptiveRenderDistanceEnabled;
-    }
-
-    public static void setAdaptiveRenderDistanceEnabled(boolean value) {
-        if (adaptiveRenderDistanceEnabled != value) {
-            adaptiveRenderDistanceEnabled = value;
-            nextCheckNanos = 0L;
-            if (value) {
-                preferredRenderDistance = -1;
-                lastAppliedRenderDistance = -1;
-            }
-            save();
-        }
-    }
-
-    /** Optional heap-pressure safeguard; it never resizes the Java heap. */
-    public static void updateAdaptiveRenderDistance(Minecraft client) {
-        if (!adaptiveRenderDistanceEnabled || client.player == null || client.level == null) {
-            // Restore the user's preferred distance when the feature is disabled
-            // OR when they leave a world. Do not leave the reduced distance active
-            // on the title screen or carry it into the next world.
-            if (lastAppliedRenderDistance >= 0) {
-                restorePreferredRenderDistance(client);
-            }
-            return;
-        }
-        long now = System.nanoTime();
-        if (now < nextCheckNanos) return;
-        nextCheckNanos = now + 10_000_000_000L;
-
-        int current = client.options.renderDistance().get();
-        if (lastAppliedRenderDistance < 0 || current != lastAppliedRenderDistance) {
-            preferredRenderDistance = current;
-            lastAppliedRenderDistance = current;
-        }
-
-        int next = current;
-        int usage = getHeapUsagePercent();
-        if (usage >= 85) {
-            next = Math.max(2, preferredRenderDistance - 2);
-        } else if (usage < 65 && current < preferredRenderDistance) {
-            next = Math.min(preferredRenderDistance, current + 1);
-        }
-
-        if (next != current) {
-            client.options.renderDistance().set(next);
-            client.options.save();
-            lastAppliedRenderDistance = next;
-        }
-    }
-
-    private static void restorePreferredRenderDistance(Minecraft client) {
-        if (preferredRenderDistance >= 2
-                && client.options.renderDistance().get() == lastAppliedRenderDistance) {
-            client.options.renderDistance().set(preferredRenderDistance);
-            client.options.save();
-        }
-        preferredRenderDistance = -1;
-        lastAppliedRenderDistance = -1;
-        nextCheckNanos = 0L;
     }
 
     public static int getRecommendedMaximumGb() {

@@ -2,63 +2,55 @@ package com.example.pingmod.client;
 
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
+import net.caffeinemc.mods.sodium.api.config.structure.BooleanOptionBuilder;
+import net.caffeinemc.mods.sodium.api.config.structure.IntegerOptionBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 public final class PingModSodiumConfig implements ConfigEntryPoint {
     @Override
     public void registerConfigLate(ConfigBuilder builder) {
+        var startup = builder.createOptionGroup()
+            .addOption(toggle(builder, PingOptions.LITHIUM))
+            .addOption(toggle(builder, PingOptions.RAM));
+        var target = PingOptions.ramTarget();
+        if (target.max() > target.min()) startup.addOption(slider(builder, target));
+
         builder.registerOwnModOptions()
             .addPage(builder.createOptionPage()
                 .setName(Component.translatable("options.pingmod.sodiumPage"))
                 .addOptionGroup(builder.createOptionGroup()
-                    .addOption(builder.createBooleanOption(Identifier.parse("pingmod:particle_culling"))
-                        .setName(Component.translatable("options.pingmod.particleCulling"))
-                        .setTooltip(Component.translatable("options.pingmod.particleCulling.tooltip"))
-                        .setDefaultValue(false)
-                        .setBinding(ParticleCullingConfig::setEnabled, ParticleCullingConfig::isEnabled)
-                        .setStorageHandler(() -> {})
-                    )
-                    .addOption(builder.createBooleanOption(Identifier.parse("pingmod:six_face_block_check"))
-                        .setName(Component.translatable("options.pingmod.sixFaceBlockCheck"))
-                        .setTooltip(Component.translatable("options.pingmod.sixFaceBlockCheck.tooltip"))
-                        .setDefaultValue(false)
-                        .setBinding(VisibilityConfig::setSixFaceBlockCheckEnabled, VisibilityConfig::isSixFaceBlockCheckEnabled)
-                        .setStorageHandler(() -> {})
-                    )
-                    .addOption(builder.createBooleanOption(Identifier.parse("pingmod:block_entity_culling"))
-                        .setName(Component.translatable("options.pingmod.blockEntityCulling"))
-                        .setTooltip(Component.translatable("options.pingmod.blockEntityCulling.tooltip"))
-                        .setDefaultValue(false)
-                        .setBinding(VisibilityConfig::setBlockEntityCullingEnabled, VisibilityConfig::isBlockEntityCullingEnabled)
-                        .setStorageHandler(() -> {})
-                    )
-                    .addOption(builder.createBooleanOption(Identifier.parse("pingmod:mob_occlusion"))
-                        .setName(Component.translatable("options.pingmod.mobOcclusion"))
-                        .setTooltip(Component.translatable("options.pingmod.mobOcclusion.tooltip"))
-                        .setDefaultValue(false)
-                        .setBinding(VisibilityConfig::setMobOcclusionEnabled, VisibilityConfig::isMobOcclusionEnabled)
-                        .setStorageHandler(() -> {})
-                    )
-                )
+                    .addOption(toggle(builder, PingOptions.LEAVES))
+                    .addOption(toggle(builder, PingOptions.BLOCKS))
+                    .addOption(toggle(builder, PingOptions.BLOCK_ENTITIES))
+                    .addOption(toggle(builder, PingOptions.MOBS))
+                    .addOption(toggle(builder, PingOptions.PARTICLES))
+                    .addOption(toggle(builder, PingOptions.INVENTORY)))
                 .addOptionGroup(builder.createOptionGroup()
-                    .addOption(builder.createBooleanOption(Identifier.parse("pingmod:leaf_culling"))
-                        .setName(Component.literal("Leaf Culling"))
-                        .setTooltip(Component.literal("Experimental leaf face culling. May change leaf appearance."))
-                        .setDefaultValue(false)
-                        .setBinding(VisibilityConfig::setLeafCullingEnabled, VisibilityConfig::isLeafCullingEnabled)
-                        .setStorageHandler(() -> {})
-                    )
-                )
-                .addOptionGroup(builder.createOptionGroup()
-                    .addOption(builder.createBooleanOption(Identifier.parse("pingmod:adaptive_render_distance"))
-                        .setName(Component.literal("Automatic Render Distance"))
-                        .setTooltip(Component.literal("Reduces render distance under heap pressure. Optional; changes viewing distance."))
-                        .setDefaultValue(false)
-                        .setBinding(MemoryConfig::setAdaptiveRenderDistanceEnabled, MemoryConfig::isAdaptiveRenderDistanceEnabled)
-                        .setStorageHandler(() -> {})
-                    )
-                )
-            );
+                    .addOption(toggle(builder, PingOptions.SMOOTH))
+                    .addOption(slider(builder, PingOptions.SMOOTH_STRENGTH))
+                    .addOption(toggle(builder, PingOptions.BLUR))
+                    .addOption(slider(builder, PingOptions.BLUR_STRENGTH)))
+                .addOptionGroup(startup));
+    }
+
+    private static BooleanOptionBuilder toggle(ConfigBuilder builder, PingOptions.Toggle setting) {
+        return builder.createBooleanOption(Identifier.parse("pingmod:" + setting.id()))
+            .setName(Component.translatable(setting.key()))
+            .setTooltip(Component.translatable(setting.key() + ".tooltip"))
+            .setDefaultValue(setting.defaultValue())
+            .setBinding(setting.setter(), setting.getter())
+            .setStorageHandler(() -> {});
+    }
+
+    private static IntegerOptionBuilder slider(ConfigBuilder builder, PingOptions.Slider setting) {
+        return builder.createIntegerOption(Identifier.parse("pingmod:" + setting.id()))
+            .setName(Component.translatable(setting.key()))
+            .setTooltip(Component.translatable(setting.key() + ".tooltip"))
+            .setDefaultValue(setting.defaultValue())
+            .setRange(setting.min(), setting.max(), 1)
+            .setValueFormatter(value -> Component.literal(value + setting.unit()))
+            .setBinding(setting.setter(), setting.getter())
+            .setStorageHandler(() -> {});
     }
 }

@@ -26,13 +26,18 @@ public final class CoveredBlocksScreen extends Screen {
  private String cachedDescription;
  private int cachedDescriptionWidth=-1;
  private List<net.minecraft.util.FormattedCharSequence> descriptionLines=List.of();
+ private static final Component CAMERA_LABEL=Component.translatable("options.pingmod.camera");
+ private static final PingOptions.Toggle[] SETTINGS={
+  PingOptions.LEAVES, PingOptions.BLOCKS, PingOptions.BLOCK_ENTITIES, PingOptions.MOBS,
+  PingOptions.PARTICLES, PingOptions.LITHIUM, PingOptions.INVENTORY
+ };
  private static final Component SCREEN_TITLE=Component.literal("PING MOD SETTINGS");
  private static final Component BLOCK_HEADER=Component.literal("BLOCK");
  private static final Component PARTICLE_HEADER=Component.literal("PARTICLES");
  private static final Component MODS_HEADER=Component.literal("MODS");
  private static final Component DONE_LABEL=Component.translatable("gui.done");
  private static final String[] DESCRIPTIONS={
-  "Caches block states while compiling chunk sections.",
+  "Experimental. Hiding interior leaf faces can change how trees look. Leave off for vanilla leaves.",
   "Checks all six neighboring faces before skipping a block.",
   "Controls whether fully covered block entities are culled.",
   "Controls mob occlusion while keeping mobs visible in spectator mode.",
@@ -40,7 +45,7 @@ public final class CoveredBlocksScreen extends Screen {
   "Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.",
   "Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.",
   "Choose a startup heap target. Ping Mod writes an -Xmx argument to config/pingmod-memory-arguments.txt; add it to your launcher and restart Minecraft. This cannot resize the running Java heap.",
-  "Automatically lowers render distance by 2 chunks at 85% heap use, then restores it by 1 chunk per 10 seconds below 65%. Off by default. This does not increase the Java heap."
+  "Camera settings are saved for future use. Smoothing and blur have no visual effect yet."
  };
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}
  private void layout(){
@@ -59,12 +64,12 @@ public final class CoveredBlocksScreen extends Screen {
  private Button header(Button.OnPress action){Button b=Button.builder(Component.empty(),action).bounds(x+18,y+45,contentW,row+7).build();b.setAlpha(0);return b;}
  @Override public void tick(){super.tick();blockAnim=step(blockAnim,blockOpen);particleAnim=step(particleAnim,particlesOpen);modsAnim=step(modsAnim,modsOpen);}
  private static float step(float v,boolean open){float d=(open?1:0)-v;return Math.abs(d)<.018f?(open?1:0):v+d*.30f;}
- private boolean getValue(int i){return switch(i){case 0->VisibilityConfig.isSectionRenderCacheEnabled();case 1->VisibilityConfig.isSixFaceBlockCheckEnabled();case 2->VisibilityConfig.isBlockEntityCullingEnabled();case 3->VisibilityConfig.isMobOcclusionEnabled();case 6->VisibilityConfig.isInventoryStaticLayerCacheEnabled();default->ParticleCullingConfig.isEnabled();};}
- private void setValue(int i,boolean v){switch(i){case 0->VisibilityConfig.setSectionRenderCacheEnabled(v);case 1->VisibilityConfig.setSixFaceBlockCheckEnabled(v);case 2->VisibilityConfig.setBlockEntityCullingEnabled(v);case 3->VisibilityConfig.setMobOcclusionEnabled(v);case 6->VisibilityConfig.setInventoryStaticLayerCacheEnabled(v);default->ParticleCullingConfig.setEnabled(v);}}
+ private boolean getValue(int i){return SETTINGS[i].getter().get();}
+ private void setValue(int i,boolean v){SETTINGS[i].setter().accept(v);}
  private Component label(int i){
   boolean value=getValue(i);
   if(cachedLabels[i]==null||cachedLabelStates[i]!=value){
-   String k=switch(i){case 0->"options.pingmod.sectionRenderCache";case 1->"options.pingmod.sixFaceBlockCheck";case 2->"options.pingmod.blockEntityCulling";case 3->"options.pingmod.mobOcclusion";case 6->"options.pingmod.inventoryStaticLayerCache";default->"options.pingmod.particleCulling";};
+   String k=SETTINGS[i].key();
    cachedLabels[i]=Component.translatable(k+(value?".on":".off"));
    cachedLabelStates[i]=value;
   }
@@ -107,9 +112,9 @@ public final class CoveredBlocksScreen extends Screen {
    int maxGb=MemoryConfig.getRecommendedMaximumGb();
    int knobX=trackLeft+(trackRight-trackLeft)*(MemoryConfig.getTargetGb()-2)/Math.max(1,maxGb-2);
    rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));
-   int adaptiveY=myy-sy+headH+gap+4*(row+gap);
-   rounded(g,bx,adaptiveY,bw,row,alpha(0xFF303030,modsAnim));
-   g.centeredText(font,Component.literal("Automatic Render Distance: "+(MemoryConfig.isAdaptiveRenderDistanceEnabled()?"ON":"OFF")),bx+bw/2,adaptiveY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+   int cameraY=myy-sy+headH+gap+4*(row+gap);
+   rounded(g,bx,cameraY,bw,row,alpha(0xFF303030,modsAnim));
+   g.centeredText(font,CAMERA_LABEL,bx+bw/2,cameraY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    int heapY=myy-sy+headH+gap+5*(row+gap);
    rounded(g,bx,heapY,bw,row,alpha(0xFF303030,modsAnim));
    long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaxHeapMb();
@@ -185,9 +190,11 @@ public final class CoveredBlocksScreen extends Screen {
     MemoryConfig.setTargetGb(2+(int)Math.round(ratio*(maxGb-2)));
     selected=7;return true;
    }
-   int adaptiveY=lithiumY+4*(row+gap);
-   if(fullyVisible(adaptiveY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,adaptiveY,bw,row)){
-    MemoryConfig.setAdaptiveRenderDistanceEnabled(!MemoryConfig.isAdaptiveRenderDistanceEnabled());selected=8;return true;
+   int cameraY=lithiumY+4*(row+gap);
+   if(fullyVisible(cameraY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,cameraY,bw,row)){
+    selected=8;
+    Minecraft.getInstance().gui.setScreen(new CameraSettingsScreen(this));
+    return true;
    }
   }
   return super.mouseClicked(event,doubleClick);

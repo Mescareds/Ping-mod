@@ -49,7 +49,6 @@ public class PingModClient implements ClientModInitializer {
             blockEntityCullingWasEnabled = VisibilityConfig.isBlockEntityCullingEnabled();
 
             ParticleCullingConfig.updatePlayerPosition(clientInstance);
-            MemoryConfig.updateAdaptiveRenderDistance(clientInstance);
         });
 
         ScreenEvents.AFTER_INIT.register((clientInstance, screen, scaledWidth, scaledHeight) -> {
