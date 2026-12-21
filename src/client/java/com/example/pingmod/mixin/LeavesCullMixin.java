@@ -26,13 +26,20 @@ abstract class LeavesCullMixin {
             Direction direction,
             CallbackInfoReturnable<Boolean> cir
     ) {
-        boolean vanillaLeaves = state.getBlock() instanceof LeavesBlock
-                && neighborState.getBlock() instanceof LeavesBlock;
-        boolean sameModdedLeaf = state.is(BlockTags.LEAVES)
-                && neighborState.is(BlockTags.LEAVES)
-                && state.getBlock() == neighborState.getBlock();
+        var block = state.getBlock();
+        var neighborBlock = neighborState.getBlock();
 
-        if (vanillaLeaves || sameModdedLeaf) {
+        if (block instanceof LeavesBlock && neighborBlock instanceof LeavesBlock) {
+            cir.setReturnValue(true);
+            return;
+        }
+
+        // Different block types cannot qualify for the tagged-leaf fallback.
+        if (block != neighborBlock) {
+            return;
+        }
+
+        if (state.is(BlockTags.LEAVES) && neighborState.is(BlockTags.LEAVES)) {
             cir.setReturnValue(true);
         }
     }
