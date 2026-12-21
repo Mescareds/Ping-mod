@@ -47,7 +47,7 @@ public final class VisibilityConfig {
         try (InputStream input = Files.newInputStream(source)) {
             properties.load(input);
             boolean legacy = Boolean.parseBoolean(properties.getProperty(LEGACY_KEY, "false"));
-            sectionRenderCacheEnabled = Boolean.parseBoolean(properties.getProperty(SECTION_CACHE_KEY, "false"));
+            sectionRenderCacheEnabled = false;
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
             blockEntityCullingEnabled = Boolean.parseBoolean(properties.getProperty(BLOCK_ENTITY_KEY, Boolean.toString(legacy)));
             mobOcclusionEnabled = Boolean.parseBoolean(properties.getProperty(MOB_KEY, "false"));
@@ -71,7 +71,7 @@ public final class VisibilityConfig {
     }
 
     private static void updateCompileOptimizationFlag() {
-        compileOptimizationsEnabled = sectionRenderCacheEnabled || sixFaceBlockCheckEnabled;
+        compileOptimizationsEnabled = sixFaceBlockCheckEnabled;
     }
 
     public static boolean areCompileOptimizationsEnabled() { return compileOptimizationsEnabled; }
@@ -95,12 +95,7 @@ public final class VisibilityConfig {
 
     public static void setEnabled(boolean value) { setSixFaceBlockCheckEnabled(value); }
     public static void setSectionRenderCacheEnabled(boolean value) {
-        if (sectionRenderCacheEnabled != value) {
-            sectionRenderCacheEnabled = value;
-            updateCompileOptimizationFlag();
-            updateRenderers();
-            save();
-        }
+        // Retired: keep the compatibility method for older integrations.
     }
     public static void setSixFaceBlockCheckEnabled(boolean value) {
         if (sixFaceBlockCheckEnabled != value) {
