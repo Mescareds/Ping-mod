@@ -26,6 +26,7 @@ abstract class LeavesCullMixin {
             Direction direction,
             CallbackInfoReturnable<Boolean> cir
     ) {
+        if (!com.example.pingmod.client.VisibilityConfig.isLeafCullingEnabled()) return;
         var block = state.getBlock();
         var neighborBlock = neighborState.getBlock();
 
