@@ -63,5 +63,21 @@ abstract class VideoSettingsScreenMixin {
         list.addSmall(sectionCacheOption, sixFaceOption);
         list.addSmall(blockEntityOption, mobOption);
         list.addSmall(particleOption);
+        OptionInstance<Boolean> smoothCamera = OptionInstance.createBoolean(
+            "Smooth Camera", VisibilityConfig.isSmoothCameraEnabled(), VisibilityConfig::setSmoothCameraEnabled);
+        OptionInstance<Boolean> motionBlur = OptionInstance.createBoolean(
+            "Motion Blur", VisibilityConfig.isMotionBlurEnabled(), VisibilityConfig::setMotionBlurEnabled);
+        OptionInstance<Integer> smoothingStrength = new OptionInstance<>(
+            "Smoothing Strength", OptionInstance.noTooltip(),
+            (caption, value) -> Component.literal("Smoothing Strength: " + value + "%"),
+            new OptionInstance.IntRange(0, 100), VisibilityConfig.getSmoothCameraStrength(),
+            VisibilityConfig::setSmoothCameraStrength);
+        OptionInstance<Integer> blurStrength = new OptionInstance<>(
+            "Blur Strength", OptionInstance.noTooltip(),
+            (caption, value) -> Component.literal("Blur Strength: " + value + "%"),
+            new OptionInstance.IntRange(0, 100), VisibilityConfig.getMotionBlurStrength(),
+            VisibilityConfig::setMotionBlurStrength);
+        list.addSmall(smoothCamera, smoothingStrength);
+        list.addSmall(motionBlur, blurStrength);
     }
 }
