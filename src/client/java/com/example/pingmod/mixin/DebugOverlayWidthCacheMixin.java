@@ -1,8 +1,7 @@
 package com.example.pingmod.mixin;
 
-import java.util.HashMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.List;
-import java.util.Map;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -23,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DebugScreenOverlay.class)
 abstract class DebugOverlayWidthCacheMixin {
     @Unique
-    private static final Map<String, Integer> pingmod$lineWidths = new HashMap<>();
+    private final Object2IntOpenHashMap<String> pingmod$lineWidths = new Object2IntOpenHashMap<>(64);
 
     @Inject(method = "extractLines", at = @At("HEAD"))
     private void pingmod$beginLineWidthPass(
@@ -44,8 +43,9 @@ abstract class DebugOverlayWidthCacheMixin {
         )
     )
     private int pingmod$reuseLineWidth(Font font, String line) {
-        Integer cached = pingmod$lineWidths.get(line);
-        if (cached != null) {
+        // The table reuses its arrays across columns, without boxed widths or entry nodes.
+        int cached = pingmod$lineWidths.getOrDefault(line, -1);
+        if (cached != -1) {
             return cached;
         }
 
