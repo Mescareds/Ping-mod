@@ -122,30 +122,21 @@ public final class CoveredBlockCheck {
                 if (cache.solidGenerations[index] == cache.generation) {
                     return cache.solidRender[index] != 0;
                 }
-                boolean solid = getNeighborState(level, pos, cache).isSolidRender();
+                BlockState state;
+                if (cache.generations[index] == cache.generation) {
+                    state = cache.states[index];
+                } else {
+                    state = level.getBlockState(pos);
+                    cache.states[index] = state;
+                    cache.generations[index] = cache.generation;
+                }
+                boolean solid = state.isSolidRender();
                 cache.solidRender[index] = (byte) (solid ? 1 : 0);
                 cache.solidGenerations[index] = cache.generation;
                 return solid;
             }
         }
         return level.getBlockState(pos).isSolidRender();
-    }
-
-    private static BlockState getNeighborState(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        if (cache != null && cache.active && cache.stateCacheEnabled && cache.region == level) {
-            int index = cache.indexOrMinusOne(pos);
-            if (index >= 0) {
-                if (cache.generations[index] == cache.generation) {
-                    return cache.states[index];
-                }
-
-                BlockState state = level.getBlockState(pos);
-                cache.states[index] = state;
-                cache.generations[index] = cache.generation;
-                return state;
-            }
-        }
-        return level.getBlockState(pos);
     }
 
     private static final class CompileCache {
