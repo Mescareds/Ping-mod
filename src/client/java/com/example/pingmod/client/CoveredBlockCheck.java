@@ -1,10 +1,14 @@
 package com.example.pingmod.client;
 
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.chunk.SectionCopy;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class CoveredBlockCheck {
@@ -74,6 +78,24 @@ public final class CoveredBlockCheck {
         return state;
     }
 
+    public static boolean canSkipModel(BlockAndTintGetter level, BlockPos pos, BlockState state,
+                                       BlockStateModelSet models) {
+        CompileCache cache = COMPILE_CACHE.get();
+        if (cache != null && (!cache.active || cache.region != level)) cache = null;
+        // Leave leaf-to-leaf rejection to the separate opaque leaf option.
+        BlockState center = state.getBlock() instanceof LeavesBlock ? null : state;
+        if (!checkFullyOccluded(level, pos, cache, center)) return false;
+        if (cache == null) return DirectionalModel.canCull(models.get(state));
+        // Repeated stone, dirt, etc. reuse one decision. Never retain a model set across builds.
+        if (cache.lastState != state || cache.lastModels != models) {
+            boolean safe = DirectionalModel.canCull(models.get(state));
+            cache.lastState = state;
+            cache.lastModels = models;
+            cache.lastCanCull = safe;
+        }
+        return cache.lastCanCull;
+    }
+
     public static boolean isCurrentBlockCovered() {
         CompileCache cache = COMPILE_CACHE.get();
         if (cache == null || !cache.active || !cache.sixFaceEnabled
@@ -81,7 +103,7 @@ public final class CoveredBlockCheck {
             return false;
         }
         if (!cache.visibilityCheckDone) {
-            cache.currentBlockFullyOccluded = checkFullyOccluded(cache.region, cache.currentPos, cache);
+            cache.currentBlockFullyOccluded = checkFullyOccluded(cache.region, cache.currentPos, cache, null);
             cache.visibilityCheckDone = true;
         }
         return cache.currentBlockFullyOccluded;
@@ -97,7 +119,7 @@ public final class CoveredBlockCheck {
             return cache.currentBlockFullyOccluded;
         }
 
-        boolean fullyOccluded = checkFullyOccluded(level, pos, cache);
+        boolean fullyOccluded = checkFullyOccluded(level, pos, cache, null);
         if (isCurrentCompileBlock) {
             cache.currentBlockFullyOccluded = fullyOccluded;
             cache.visibilityCheckDone = true;
@@ -105,60 +127,51 @@ public final class CoveredBlockCheck {
         return fullyOccluded;
     }
 
-    private static boolean checkFullyOccluded(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
+    private static boolean checkFullyOccluded(BlockAndTintGetter level, BlockPos pos, CompileCache cache,
+                                               BlockState center) {
         BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
         if (cache != null && cache.stateCacheEnabled && cache.region == level && cache.inSection(pos)) {
             // Only interior centers may use fixed strides. All six neighbors
             // are then valid, including those in the adjacent section.
             int i = cache.paddedIndex(pos);
-            return cache.solid(i + PLANE, neighbor, pos, 0, 1, 0)
-                && cache.solid(i + 1, neighbor, pos, 1, 0, 0)
-                && cache.solid(i - 1, neighbor, pos, -1, 0, 0)
-                && cache.solid(i + WIDTH, neighbor, pos, 0, 0, 1)
-                && cache.solid(i - WIDTH, neighbor, pos, 0, 0, -1)
-                && cache.solid(i - PLANE, neighbor, pos, 0, -1, 0);
+            return cache.hidden(i + PLANE, neighbor, pos, center, Direction.UP)
+                && cache.hidden(i + 1, neighbor, pos, center, Direction.EAST)
+                && cache.hidden(i - 1, neighbor, pos, center, Direction.WEST)
+                && cache.hidden(i + WIDTH, neighbor, pos, center, Direction.SOUTH)
+                && cache.hidden(i - WIDTH, neighbor, pos, center, Direction.NORTH)
+                && cache.hidden(i - PLANE, neighbor, pos, center, Direction.DOWN);
         }
 
-        neighbor.setWithOffset(pos, 0, 1, 0);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
+        for (Direction face : FACES) {
+            neighbor.setWithOffset(pos, face);
+            if (!hidden(level, neighbor, cache, center, face)) return false;
         }
-
-        neighbor.setWithOffset(pos, 1, 0, 0);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
-        }
-        neighbor.setWithOffset(pos, -1, 0, 0);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
-        }
-        neighbor.setWithOffset(pos, 0, 0, 1);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
-        }
-        neighbor.setWithOffset(pos, 0, 0, -1);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
-        }
-        neighbor.setWithOffset(pos, 0, -1, 0);
-        return isNeighborSolidRender(level, neighbor, cache);
+        return true;
     }
 
-    private static boolean isNeighborSolidRender(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
+    private static final Direction[] FACES = { Direction.UP, Direction.EAST, Direction.WEST,
+            Direction.SOUTH, Direction.NORTH, Direction.DOWN };
+
+    private static boolean hidden(BlockState center, BlockState neighbor, Direction face) {
+        if (neighbor.isSolidRender()) return true;
+        return center != null && !neighbor.isAir() && !Block.shouldRenderFace(center, neighbor, face);
+    }
+
+    private static boolean hidden(BlockAndTintGetter level, BlockPos pos, CompileCache cache,
+                                  BlockState center, Direction face) {
         if (cache != null && cache.active && cache.sixFaceEnabled && !cache.stateCacheEnabled && cache.region == level) {
             int index = cache.indexOrMinusOne(pos);
             if (index >= 0) {
                 byte cached = cache.solidRender[index];
-                if (cached != 0) {
-                    return cached == 2;
-                }
+                if (cached == 2) return true;
+                if (cached == 1 && center == null) return false;
                 BlockState state = level.getBlockState(pos);
-                boolean solid = state.isSolidRender();
-                cache.solidRender[index] = (byte) (solid ? 2 : 1);
-                return solid;
+                // Never reuse a pair-specific face decision for a different center or direction.
+                cache.solidRender[index] = (byte) (state.isSolidRender() ? 2 : 1);
+                return hidden(center, state, face);
             }
         }
-        return level.getBlockState(pos).isSolidRender();
+        return hidden(center, level.getBlockState(pos), face);
     }
 
     private static final class CompileCache {
@@ -166,6 +179,9 @@ public final class CoveredBlockCheck {
         private CompileCache parent;
         private byte[] solidRender;
         private RenderSectionRegion region;
+        private BlockState lastState;
+        private BlockStateModelSet lastModels;
+        private boolean lastCanCull;
         private int minX;
         private int minY;
         private int minZ;
@@ -211,17 +227,19 @@ public final class CoveredBlockCheck {
             this.sixFaceEnabled = false;
             this.hasCurrentPos = false;
             this.region = null;
+            this.lastState = null;
+            this.lastModels = null;
         }
 
-        private boolean solid(int index, BlockPos.MutableBlockPos cursor, BlockPos center,
-                              int dx, int dy, int dz) {
+        private boolean hidden(int index, BlockPos.MutableBlockPos cursor, BlockPos pos,
+                               BlockState center, Direction face) {
             BlockState state = states[index];
             if (state == null) {
-                cursor.setWithOffset(center, dx, dy, dz);
+                cursor.setWithOffset(pos, face);
                 // Keep vanilla region lookup on misses. The snapshot hook fills the slot.
                 state = region.getBlockState(cursor);
             }
-            return state.isSolidRender();
+            return CoveredBlockCheck.hidden(center, state, face);
         }
 
         private int paddedIndex(BlockPos pos) {

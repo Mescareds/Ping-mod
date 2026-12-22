@@ -15,6 +15,7 @@
     "SectionCompilerMixin",
     "RegionStateCacheMixin",
     "accessor.SingleVariantAccessor",
+    "accessor.WeightedVariantsAccessor",
     "MobRenderMixin",
     "BlockEntityRenderMixin",
     "ParticleCullingMixin",

@@ -18,7 +18,7 @@
   "options.pingmod.sectionRenderCache.on": "Section Render Cache: ON",
   "options.pingmod.sectionRenderCache.off": "Section Render Cache: OFF",
   "options.pingmod.sixFaceBlockCheck": "Six-Face Block Check",
-  "options.pingmod.sixFaceBlockCheck.tooltip": "Skip block rendering only when all six neighboring faces are solid.",
+  "options.pingmod.sixFaceBlockCheck.tooltip": "Skip building a block model when vanilla hides all six faces. Keep models with extra geometry.",
   "options.pingmod.sixFaceBlockCheck.on": "Six-Face Block Check: ON",
   "options.pingmod.sixFaceBlockCheck.off": "Six-Face Block Check: OFF",
   "options.pingmod.blockEntityCulling": "Block Entity Culling",

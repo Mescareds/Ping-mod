@@ -66,7 +66,8 @@ abstract class SectionCompilerMixin {
                 return LeafCulling.isEnclosed(region, currentPos.get(), state, blockModelSet)
                         ? RenderShape.INVISIBLE : renderShape;
             }
-            if (VisibilityConfig.isSixFaceBlockCheckEnabled() && CoveredBlockCheck.isCurrentBlockCovered()) {
+            if (VisibilityConfig.isSixFaceBlockCheckEnabled()
+                    && CoveredBlockCheck.canSkipModel(region, currentPos.get(), state, blockModelSet)) {
                 return RenderShape.INVISIBLE;
             }
         } catch (RuntimeException exception) {

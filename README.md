@@ -10,7 +10,7 @@ The separate Minecraft 1.21.11 project remains OpenGL-only; it does not add Vulk
 
 ## Rendering optimizations
 
-During chunk rendering, a block model is omitted only when full solid blocks enclose it on all six sides. If any side is open, the block remains visible from that side. Glass and other non-solid blocks do not count as covers. This block optimization also works in spectator mode. Fully enclosed block entities are skipped, and mobs fully hidden behind solid blocks are skipped in normal play while remaining visible in spectator mode.
+During section builds, **Six-Face Block Check** skips a block model when all six faces are hidden by vanilla rules. For example, matching glass can hide an internal glass face, while glass next to stone leaves the stone visible. Simple models and weighted variants qualify only when every quad has a culling direction. Other models follow the normal rendering path. The separate leaf setting controls checks between opaque leaves. Fluids and block entities are handled separately.
 
 **Particle culling:** single-quad particles more than 96 blocks from the camera are skipped during render-state extraction. Particle ticking and simulation continue, so distant effects are not frozen or deleted. Vanilla frustum culling still applies. The option can be toggled in Ping Mod's settings or Sodium's mod options when Sodium is installed. It is enabled by default and stored separately in `config/pingmod-particles.properties`.
 
