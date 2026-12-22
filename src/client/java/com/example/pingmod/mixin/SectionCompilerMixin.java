@@ -90,7 +90,7 @@ abstract class SectionCompilerMixin {
         currentPos.set(pos);
         // Keep the normal Minecraft path as cheap as possible when both optional
         // compile optimizations are OFF; do not touch a ThreadLocal per block.
-        if (!VisibilityConfig.isSixFaceBlockCheckEnabled()) {
+        if (!VisibilityConfig.areCompileOptimizationsEnabled()) {
             return region.getBlockState(pos);
         }
         return CoveredBlockCheck.getCompileBlockState(region, pos);

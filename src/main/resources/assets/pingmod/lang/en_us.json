@@ -36,7 +36,7 @@
   "options.pingmod.inventoryStaticLayerCache": "Inventory Static Layer Cache",
   "options.pingmod.inventoryStaticLayerCache.on": "Inventory Static Layer Cache: ON",
   "options.pingmod.inventoryStaticLayerCache.off": "Inventory Static Layer Cache: OFF",
-  "options.pingmod.sectionRenderCache.tooltip": "Reuse block and fluid lookups for one section build. Independent of six-face culling. Custom renderers may bypass this cache.",
+  "options.pingmod.sectionRenderCache.tooltip": "Reuse block and fluid lookups inside a section and one block beyond its edges. The cache clears after every build.",
   "options.pingmod.memoryBoost": "Generate Startup RAM Argument",
   "options.pingmod.memoryBoost.on": "Use More RAM: ON",
   "options.pingmod.memoryBoost.off": "Use More RAM: OFF",

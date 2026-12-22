@@ -52,7 +52,7 @@ public final class CoveredBlocksScreen extends Screen {
   "Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.",
   "Choose a startup heap target. Ping Mod writes an -Xmx argument to config/pingmod-memory-arguments.txt; add it to your launcher and restart Minecraft. This cannot resize the running Java heap.",
   "Enable Smooth Camera and set strength above 0% to soften mouse turns. Motion blur is still in development.",
-  "Reuse block states during one section build. Block changes are picked up when the section rebuilds. Independent of six-face culling.",
+  "Reuse block and fluid lookups inside a section and one block beyond its edges. The cache clears after every build.",
   "Skip bounds entirely within 50 degrees of the direction directly behind the camera. Simulation continues."
  };
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}

@@ -8,6 +8,10 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class CoveredBlockCheck {
+    // One extra block on each side covers face, edge and corner samples.
+    private static final int WIDTH = 16 + 2;
+    private static final int PLANE = WIDTH * WIDTH;
+    private static final int VOLUME = WIDTH * PLANE;
     private static final ThreadLocal<BlockPos.MutableBlockPos> NEIGHBOR_POS =
         ThreadLocal.withInitial(BlockPos.MutableBlockPos::new);
     private static final ThreadLocal<CompileCache> COMPILE_CACHE = new ThreadLocal<>();
@@ -41,16 +45,19 @@ public final class CoveredBlockCheck {
 
     public static BlockState getCompileBlockState(RenderSectionRegion region, BlockPos pos) {
         CompileCache cache = COMPILE_CACHE.get();
-        if (cache == null) {
+        if (cache == null || !cache.active || cache.region != region) {
             return region.getBlockState(pos);
         }
-        if (cache.active && cache.region == region && cache.sixFaceEnabled) {
+        if (cache.sixFaceEnabled) {
             cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
             cache.hasCurrentPos = true;
             cache.visibilityCheckDone = false;
         }
-
-
+        if (cache.stateCacheEnabled) {
+            // A previous block's neighbor check often fetched this state already.
+            int index = cache.paddedIndex(pos);
+            if (index >= 0 && cache.states[index] != null) return cache.states[index];
+        }
         return region.getBlockState(pos);
     }
 
@@ -60,7 +67,7 @@ public final class CoveredBlockCheck {
         if (cache == null || cache.region != region || !cache.stateCacheEnabled) {
             return copy.getBlockState(pos);
         }
-        int index = cache.indexOrMinusOne(pos);
+        int index = cache.paddedIndex(pos);
         if (index < 0) return copy.getBlockState(pos);
         BlockState state = cache.states[index];
         if (state == null) cache.states[index] = state = copy.getBlockState(pos);
@@ -100,6 +107,17 @@ public final class CoveredBlockCheck {
 
     private static boolean checkFullyOccluded(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
         BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
+        if (cache != null && cache.stateCacheEnabled && cache.region == level && cache.inSection(pos)) {
+            // Only interior centers may use fixed strides. All six neighbors
+            // are then valid, including those in the adjacent section.
+            int i = cache.paddedIndex(pos);
+            return cache.solid(i + PLANE, neighbor, pos, 0, 1, 0)
+                && cache.solid(i + 1, neighbor, pos, 1, 0, 0)
+                && cache.solid(i - 1, neighbor, pos, -1, 0, 0)
+                && cache.solid(i + WIDTH, neighbor, pos, 0, 0, 1)
+                && cache.solid(i - WIDTH, neighbor, pos, 0, 0, -1)
+                && cache.solid(i - PLANE, neighbor, pos, 0, -1, 0);
+        }
 
         neighbor.setWithOffset(pos, 0, 1, 0);
         if (!isNeighborSolidRender(level, neighbor, cache)) {
@@ -127,7 +145,7 @@ public final class CoveredBlockCheck {
     }
 
     private static boolean isNeighborSolidRender(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        if (cache != null && cache.active && cache.sixFaceEnabled && cache.region == level) {
+        if (cache != null && cache.active && cache.sixFaceEnabled && !cache.stateCacheEnabled && cache.region == level) {
             int index = cache.indexOrMinusOne(pos);
             if (index >= 0) {
                 byte cached = cache.solidRender[index];
@@ -168,16 +186,16 @@ public final class CoveredBlockCheck {
             this.sixFaceEnabled = sixFaceEnabled;
             this.hasCurrentPos = false;
             this.visibilityCheckDone = false;
-            if (stateCacheEnabled && this.states == null) this.states = new BlockState[4096];
+            if (stateCacheEnabled && this.states == null) this.states = new BlockState[VOLUME];
 
-            if (sixFaceEnabled) {
+            // isSolidRender() is a field read on the cached BlockState. Only
+            // keep a separate byte cache when block-state caching is off.
+            if (sixFaceEnabled && !stateCacheEnabled) {
                 if (this.solidRender == null) {
                     this.solidRender = new byte[4096];
                 } else {
                     java.util.Arrays.fill(this.solidRender, (byte) 0);
                 }
-            } else {
-                this.solidRender = null;
             }
 
             this.minX = sectionPos.minBlockX();
@@ -193,6 +211,29 @@ public final class CoveredBlockCheck {
             this.sixFaceEnabled = false;
             this.hasCurrentPos = false;
             this.region = null;
+        }
+
+        private boolean solid(int index, BlockPos.MutableBlockPos cursor, BlockPos center,
+                              int dx, int dy, int dz) {
+            BlockState state = states[index];
+            if (state == null) {
+                cursor.setWithOffset(center, dx, dy, dz);
+                // Keep vanilla region lookup on misses. The snapshot hook fills the slot.
+                state = region.getBlockState(cursor);
+            }
+            return state.isSolidRender();
+        }
+
+        private int paddedIndex(BlockPos pos) {
+            int x = pos.getX() - minX + 1;
+            int y = pos.getY() - minY + 1;
+            int z = pos.getZ() - minZ + 1;
+            if ((x | y | z) < 0 || x >= WIDTH || y >= WIDTH || z >= WIDTH) return -1;
+            return y * PLANE + z * WIDTH + x;
+        }
+
+        private boolean inSection(BlockPos pos) {
+            return indexOrMinusOne(pos) >= 0;
         }
 
         private int indexOrMinusOne(BlockPos pos) {
