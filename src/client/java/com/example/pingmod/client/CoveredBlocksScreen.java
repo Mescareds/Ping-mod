@@ -19,8 +19,8 @@ public final class CoveredBlocksScreen extends Screen {
  private double scrollRemainder;
  private Button blockButton,particleButton,modsButton,doneButton;
  private final List<Button> controls=new ArrayList<>();
- private final Component[] cachedLabels=new Component[7];
- private final boolean[] cachedLabelStates=new boolean[7];
+ private final Component[] cachedLabels=new Component[8];
+ private final boolean[] cachedLabelStates=new boolean[8];
  // Controls use the screen renderer. Keep button focus, narration and input without drawing a second layer.
  private static final Component DESCRIPTION_LABEL=Component.literal("DESCRIPTION");
  private static final Component RAM_ON=Component.literal("Generate Startup RAM Argument: ON");
@@ -35,7 +35,7 @@ public final class CoveredBlocksScreen extends Screen {
  private static final Component CAMERA_LABEL=Component.translatable("options.pingmod.camera");
  private static final PingOptions.Toggle[] SETTINGS={
   PingOptions.LEAVES, PingOptions.BLOCKS, PingOptions.BLOCK_ENTITIES, PingOptions.MOBS,
-  PingOptions.PARTICLES, PingOptions.LITHIUM, PingOptions.INVENTORY
+  PingOptions.PARTICLES, PingOptions.LITHIUM, PingOptions.INVENTORY, PingOptions.SECTION
  };
  private static final Component SCREEN_TITLE=Component.literal("PING MOD SETTINGS");
  private static final Component BLOCK_HEADER=Component.literal("BLOCK");
@@ -51,7 +51,8 @@ public final class CoveredBlocksScreen extends Screen {
   "Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.",
   "Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.",
   "Choose a startup heap target. Ping Mod writes an -Xmx argument to config/pingmod-memory-arguments.txt; add it to your launcher and restart Minecraft. This cannot resize the running Java heap.",
-  "Enable Smooth Camera and set strength above 0% to soften mouse turns. Motion blur is still in development."
+  "Enable Smooth Camera and set strength above 0% to soften mouse turns. Motion blur is still in development.",
+  "Reuse block states during one section build. Block changes are picked up when the section rebuilds. Independent of six-face culling."
  };
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}
  private void layout(){
@@ -67,7 +68,7 @@ public final class CoveredBlocksScreen extends Screen {
   blockButton=header(b->blockOpen=!blockOpen); particleButton=header(b->particlesOpen=!particlesOpen); modsButton=header(b->modsOpen=!modsOpen);
   addWidget(blockButton);addWidget(particleButton);addWidget(modsButton);
   controls.clear();
-  for(int i=0;i<7;i++){final int n=i;Button b=Button.builder(Component.empty(),v->{selected=n;if(n<5 || n==6){setValue(n,!getValue(n));v.setMessage(label(n));}else if(n==5){LithiumToggle.toggle();v.setMessage(Component.literal("Entity Optimizations: "+(LithiumToggle.isEnabled()?"ON":"OFF")));}}).bounds(x+18,y+90,contentW,row).build();b.setAlpha(0);b.active=false;controls.add(b);addWidget(b);}
+  for(int i=0;i<SETTINGS.length;i++){final int n=i;Button b=Button.builder(Component.empty(),v->{selected=n==7?9:n;if(n!=5){setValue(n,!getValue(n));v.setMessage(label(n));}else if(n==5){LithiumToggle.toggle();v.setMessage(Component.literal("Entity Optimizations: "+(LithiumToggle.isEnabled()?"ON":"OFF")));}}).bounds(x+18,y+90,contentW,row).build();b.setAlpha(0);b.active=false;controls.add(b);addWidget(b);}
   doneButton=Button.builder(Component.translatable("gui.done"),b->Minecraft.getInstance().gui.setScreen(parent)).bounds(x+18,doneY,contentW,row).build();doneButton.setAlpha(0);addWidget(doneButton);
  }
  private Button header(Button.OnPress action){Button b=Button.builder(Component.empty(),action).bounds(x+18,y+45,contentW,row+7).build();b.setAlpha(0);return b;}
@@ -86,7 +87,7 @@ public final class CoveredBlocksScreen extends Screen {
  }
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float pt){
   int bx=x+18, bw=contentW, headH=row+7;
-  int by=y+42, py=by+headH+gap+(int)(4*(row+gap)*blockAnim), myy=py+headH+gap+(int)((row+gap)*particleAnim);
+  int by=y+42, py=by+headH+gap+(int)(5*(row+gap)*blockAnim), myy=py+headH+gap+(int)((row+gap)*particleAnim);
   int contentBottom=myy+headH+gap+(int)(6*(row+gap)*modsAnim), maxViewportBottom=doneY-12;
   maxScroll=Math.max(0,contentBottom-maxViewportBottom); scrollOffset=Math.max(0,Math.min(scrollOffset,maxScroll)); int sy=scrollOffset;
   int viewportTop=y+38, viewportBottom=doneY-8;
@@ -95,6 +96,11 @@ public final class CoveredBlocksScreen extends Screen {
   position(modsButton,bx,myy-sy,bw,headH);modsButton.active=fullyVisible(myy-sy,headH,viewportTop,viewportBottom);
   int firstRow=by+headH+gap-sy,particleRow=py+headH+gap-sy;
   for(int i=0;i<5;i++){Button b=controls.get(i);int itemY=i<4?firstRow+i*(row+gap):particleRow;position(b,bx,itemY,bw,row);Component text=label(i);if(b.getMessage()!=text)b.setMessage(text);b.active=(i<4?blockAnim>.97f:particleAnim>.97f)&&fullyVisible(itemY,row,viewportTop,viewportBottom);}
+  Button sectionControl=controls.get(7);
+  int sectionY=firstRow+4*(row+gap);
+  position(sectionControl,bx,sectionY,bw,row);
+  sectionControl.setMessage(label(7));
+  sectionControl.active=blockAnim>.97f&&fullyVisible(sectionY,row,viewportTop,viewportBottom);
   Button lithiumControl=controls.get(5);int lithiumY=myy-sy+headH+gap;position(lithiumControl,bx,lithiumY,bw,row);lithiumControl.active=modsAnim>.97f&&fullyVisible(lithiumY,row,viewportTop,viewportBottom);
   Button inventoryCacheControl=controls.get(6);int inventoryY=myy-sy+headH+gap+row+gap;position(inventoryCacheControl,bx,inventoryY,bw,row);inventoryCacheControl.setMessage(label(6));inventoryCacheControl.active=modsAnim>.97f&&fullyVisible(inventoryY,row,viewportTop,viewportBottom);
   position(doneButton,bx,doneY,bw,row);doneButton.active=true;
@@ -106,6 +112,7 @@ public final class CoveredBlocksScreen extends Screen {
   drawHeader(g,"PARTICLES",bx,py-sy,bw,headH,particleAnim,mx,my);
   drawHeader(g,"MODS",bx,myy-sy,bw,headH,modsAnim,mx,my);
   for(int i=0;i<4;i++)drawSetting(g,bx,firstRow+i*(row+gap),bw,row,i,blockAnim,mx,my);
+  drawSetting(g,bx,sectionY,bw,row,7,blockAnim,mx,my);
   drawSetting(g,bx,particleRow,bw,row,4,particleAnim,mx,my);
   if(modsAnim>.01f){
   int lithiumDrawY=myy-sy+headH+gap;boolean lithiumEnabled=LithiumToggle.isEnabled();if(lithiumLabel==null||lithiumLabelState!=lithiumEnabled){lithiumLabel=Component.literal("Entity Optimizations: "+(lithiumEnabled?"ON":"OFF"));lithiumLabelState=lithiumEnabled;}rounded(g,bx,lithiumDrawY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,lithiumLabel,bx+bw/2,lithiumDrawY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
@@ -152,7 +159,7 @@ public final class CoveredBlocksScreen extends Screen {
 
   int bx=x+18,bw=contentW,headH=row+7;
   int by=y+42;
-  int py=by+headH+gap+(int)(4*(row+gap)*blockAnim);
+  int py=by+headH+gap+(int)(5*(row+gap)*blockAnim);
   int myy=py+headH+gap+(int)((row+gap)*particleAnim);
   int viewportTop=y+38, viewportBottom=doneY-8;
   int sy=scrollOffset;
@@ -174,11 +181,13 @@ public final class CoveredBlocksScreen extends Screen {
    modsOpen=!modsOpen; return true;
   }
 
-  int[] blockRows={by+headH+gap,by+headH+gap+row+gap,by+headH+gap+2*(row+gap),by+headH+gap+3*(row+gap)};
-  for(int i=0;i<blockRows.length;i++){
-   int itemY=blockRows[i]-sy;
+  for(int i=0;i<5;i++){
+   int itemY=by+headH+gap+i*(row+gap)-sy;
    if(blockAnim>.97f&&fullyVisible(itemY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,itemY,bw,row)){
-    selected=i;setValue(i,!getValue(i));return true;
+    int setting=i==4?7:i;
+    selected=i==4?9:i;
+    setValue(setting,!getValue(setting));
+    return true;
    }
   }
   int particleRow=py+headH+gap-sy;

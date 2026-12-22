@@ -20,6 +20,7 @@ public final class PingModSodiumConfig implements ConfigEntryPoint {
             .addPage(builder.createOptionPage()
                 .setName(Component.translatable("options.pingmod.sodiumPage"))
                 .addOptionGroup(builder.createOptionGroup()
+                    .addOption(toggle(builder, PingOptions.SECTION))
                     .addOption(toggle(builder, PingOptions.LEAVES))
                     .addOption(toggle(builder, PingOptions.BLOCKS))
                     .addOption(toggle(builder, PingOptions.BLOCK_ENTITIES))

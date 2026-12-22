@@ -9,6 +9,7 @@
     "ModelReaderMixin",
     "SingleInstanceDrawMixin",
     "SectionCompilerMixin",
+    "RegionStateCacheMixin",
     "LeavesCullMixin",
     "MobRenderMixin",
     "BlockEntityRenderMixin",

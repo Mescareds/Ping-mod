@@ -26,6 +26,8 @@ public final class PingOptions {
         }
     }
 
+    public static final Toggle SECTION = new Toggle("section_render_cache", "options.pingmod.sectionRenderCache", false,
+        VisibilityConfig::isSectionRenderCacheEnabled, VisibilityConfig::setSectionRenderCacheEnabled);
     public static final Toggle LEAVES = new Toggle("leaf_culling", "options.pingmod.leafCulling", false,
         VisibilityConfig::isLeafCullingEnabled, VisibilityConfig::setLeafCullingEnabled);
     public static final Toggle BLOCKS = new Toggle("six_face_block_check", "options.pingmod.sixFaceBlockCheck", false,

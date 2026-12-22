@@ -63,7 +63,7 @@ public final class VisibilityConfig {
                 leafCullingDistance = 16;
             }
             boolean legacy = Boolean.parseBoolean(properties.getProperty(LEGACY_KEY, "false"));
-            sectionRenderCacheEnabled = false;
+            sectionRenderCacheEnabled = Boolean.parseBoolean(properties.getProperty(SECTION_CACHE_KEY, "false"));
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
             blockEntityCullingEnabled = Boolean.parseBoolean(properties.getProperty(BLOCK_ENTITY_KEY, Boolean.toString(legacy)));
             mobOcclusionEnabled = Boolean.parseBoolean(properties.getProperty(MOB_KEY, "false"));
@@ -87,7 +87,7 @@ public final class VisibilityConfig {
     }
 
     private static void updateCompileOptimizationFlag() {
-        compileOptimizationsEnabled = sixFaceBlockCheckEnabled;
+        compileOptimizationsEnabled = sectionRenderCacheEnabled || sixFaceBlockCheckEnabled;
     }
 
     public static boolean areCompileOptimizationsEnabled() { return compileOptimizationsEnabled; }
@@ -128,7 +128,11 @@ public final class VisibilityConfig {
 
     public static void setEnabled(boolean value) { setSixFaceBlockCheckEnabled(value); }
     public static void setSectionRenderCacheEnabled(boolean value) {
-        // Retired: keep the compatibility method for older integrations.
+        if (sectionRenderCacheEnabled != value) {
+            sectionRenderCacheEnabled = value;
+            updateCompileOptimizationFlag();
+            save();
+        }
     }
     public static void setSixFaceBlockCheckEnabled(boolean value) {
         if (sixFaceBlockCheckEnabled != value) {

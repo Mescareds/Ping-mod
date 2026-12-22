@@ -28,7 +28,8 @@ abstract class VideoSettingsScreenMixin {
         list.addSmall(PingOptions.PARTICLES.option(), PingOptions.INVENTORY.option());
         list.addSmall(PingOptions.LITHIUM.option(), PingOptions.RAM.option());
         var target = PingOptions.ramTarget();
-        if (target.max() > target.min()) list.addSmall(target.option());
+        if (target.max() > target.min()) list.addSmall(PingOptions.SECTION.option(), target.option());
+        else list.addSmall(PingOptions.SECTION.option());
         PingOptions.addCameraOptions(list);
     }
 }
