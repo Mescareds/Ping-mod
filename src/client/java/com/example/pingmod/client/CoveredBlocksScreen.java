@@ -45,7 +45,7 @@ public final class CoveredBlocksScreen extends Screen {
   "Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.",
   "Caches static inventory-screen layers when enabled. Dynamic item icons, counts, durability, tooltips, and highlights remain live; disabled by default and experimental. The cache implementation is not active yet.",
   "Choose a startup heap target. Ping Mod writes an -Xmx argument to config/pingmod-memory-arguments.txt; add it to your launcher and restart Minecraft. This cannot resize the running Java heap.",
-  "Camera settings are saved for future use. Smoothing and blur have no visual effect yet."
+  "Enable Smooth Camera and set strength above 0% to soften mouse turns. Motion blur is still in development."
  };
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}
  private void layout(){

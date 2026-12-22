@@ -52,8 +52,8 @@
   "options.pingmod.inventoryStaticLayerCache.tooltip": "This preference is saved. Inventory caching is still in development.",
   "options.pingmod.memoryBoost.tooltip": "Write a suggested heap argument to config/pingmod-memory-arguments.txt for use in your launcher.",
   "options.pingmod.memoryTarget.tooltip": "Choose a startup heap target. The running game's memory limit stays unchanged.",
-  "options.pingmod.smoothCamera.tooltip": "This preference is saved. Camera effects are still in development.",
-  "options.pingmod.smoothStrength.tooltip": "This preference is saved. Camera effects are still in development.",
+  "options.pingmod.smoothCamera.tooltip": "Smooth mouse turns at strengths above 0%. Vanilla cinematic camera takes priority.",
+  "options.pingmod.smoothStrength.tooltip": "0% keeps direct mouse input. Try 20% for gentle smoothing. Higher settings add more delay.",
   "options.pingmod.motionBlur.tooltip": "This preference is saved. Camera effects are still in development.",
   "options.pingmod.blurStrength.tooltip": "This preference is saved. Camera effects are still in development.",
   "options.pingmod.value": "%1$s: %2$s"
