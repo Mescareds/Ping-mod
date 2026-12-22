@@ -7,6 +7,8 @@
     "CameraSmoothingMixin",
     "TextureReadBufferMixin",
     "ModelReaderMixin",
+    "RearFrustumMixin",
+    "RearBlockEntityMixin",
     "TerrainListMixin",
     "FullBufferSliceMixin",
     "SingleInstanceDrawMixin",

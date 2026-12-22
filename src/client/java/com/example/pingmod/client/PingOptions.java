@@ -34,6 +34,8 @@ public final class PingOptions {
         VisibilityConfig::isSixFaceBlockCheckEnabled, VisibilityConfig::setSixFaceBlockCheckEnabled);
     public static final Toggle BLOCK_ENTITIES = new Toggle("block_entity_culling", "options.pingmod.blockEntityCulling", false,
         VisibilityConfig::isBlockEntityCullingEnabled, VisibilityConfig::setBlockEntityCullingEnabled);
+    public static final Toggle REAR = new Toggle("rear_culling", "options.pingmod.rearCulling", true,
+        VisibilityConfig::isRearCullingEnabled, VisibilityConfig::setRearCullingEnabled);
     public static final Toggle MOBS = new Toggle("mob_occlusion", "options.pingmod.mobOcclusion", false,
         VisibilityConfig::isMobOcclusionEnabled, VisibilityConfig::setMobOcclusionEnabled);
     public static final Toggle PARTICLES = new Toggle("particle_culling", "options.pingmod.particleCulling", false,

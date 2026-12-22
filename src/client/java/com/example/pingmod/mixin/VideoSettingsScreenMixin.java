@@ -30,6 +30,7 @@ abstract class VideoSettingsScreenMixin {
         var target = PingOptions.ramTarget();
         if (target.max() > target.min()) list.addSmall(PingOptions.SECTION.option(), target.option());
         else list.addSmall(PingOptions.SECTION.option());
+        list.addSmall(PingOptions.REAR.option());
         PingOptions.addCameraOptions(list);
     }
 }

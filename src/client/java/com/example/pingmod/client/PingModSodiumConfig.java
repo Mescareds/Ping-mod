@@ -25,6 +25,7 @@ public final class PingModSodiumConfig implements ConfigEntryPoint {
                     .addOption(toggle(builder, PingOptions.BLOCKS))
                     .addOption(toggle(builder, PingOptions.BLOCK_ENTITIES))
                     .addOption(toggle(builder, PingOptions.MOBS))
+                    .addOption(toggle(builder, PingOptions.REAR))
                     .addOption(toggle(builder, PingOptions.PARTICLES))
                     .addOption(toggle(builder, PingOptions.INVENTORY)))
                 .addOptionGroup(builder.createOptionGroup()
