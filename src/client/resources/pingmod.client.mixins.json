@@ -14,7 +14,7 @@
     "SingleInstanceDrawMixin",
     "SectionCompilerMixin",
     "RegionStateCacheMixin",
-    "LeavesCullMixin",
+    "accessor.SingleVariantAccessor",
     "MobRenderMixin",
     "BlockEntityRenderMixin",
     "ParticleCullingMixin",

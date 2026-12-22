@@ -4,16 +4,23 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.example.pingmod.PingMod;
 import com.example.pingmod.client.CoveredBlockCheck;
+import com.example.pingmod.client.LeafCulling;
 import com.example.pingmod.client.VisibilityConfig;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.renderer.SectionBufferBuilderPack;
+import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -21,6 +28,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(SectionCompiler.class)
 abstract class SectionCompilerMixin {
+    @Shadow @Final private boolean cutoutLeaves;
+    @Shadow @Final private BlockStateModelSet blockModelSet;
+
     private static final AtomicBoolean WARNED_ABOUT_VISIBILITY_FAILURE = new AtomicBoolean();
 
     @WrapMethod(method = "compile")
@@ -45,14 +55,18 @@ abstract class SectionCompilerMixin {
         ),
         require = 0
     )
-    private RenderShape pingmod$avoidCoveredModelCollection(BlockState state) {
+    private RenderShape pingmod$avoidCoveredModelCollection(BlockState state, SectionPos section,
+            RenderSectionRegion region, VertexSorting sorting, SectionBufferBuilderPack builders,
+            @Share("pingmodPos") LocalRef<BlockPos> currentPos) {
         RenderShape renderShape = state.getRenderShape();
-        if (renderShape != RenderShape.MODEL || !VisibilityConfig.isSixFaceBlockCheckEnabled()) {
-            return renderShape;
-        }
+        if (renderShape != RenderShape.MODEL) return renderShape;
 
         try {
-            if (CoveredBlockCheck.isCurrentBlockCovered()) {
+            if (!cutoutLeaves && state.getBlock() instanceof LeavesBlock && VisibilityConfig.isLeafCullingEnabled()) {
+                return LeafCulling.isEnclosed(region, currentPos.get(), state, blockModelSet)
+                        ? RenderShape.INVISIBLE : renderShape;
+            }
+            if (VisibilityConfig.isSixFaceBlockCheckEnabled() && CoveredBlockCheck.isCurrentBlockCovered()) {
                 return RenderShape.INVISIBLE;
             }
         } catch (RuntimeException exception) {
@@ -70,7 +84,10 @@ abstract class SectionCompilerMixin {
             target = "net/minecraft/client/renderer/chunk/RenderSectionRegion.getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
         )
     )
-    private BlockState pingmod$reusePrefetchedBlockState(RenderSectionRegion region, BlockPos pos) {
+    private BlockState pingmod$reusePrefetchedBlockState(RenderSectionRegion region, BlockPos pos,
+            @Share("pingmodPos") LocalRef<BlockPos> currentPos) {
+        // The compiler reuses a mutable position. Borrow it only for this iteration.
+        currentPos.set(pos);
         // Keep the normal Minecraft path as cheap as possible when both optional
         // compile optimizations are OFF; do not touch a ThreadLocal per block.
         if (!VisibilityConfig.isSixFaceBlockCheckEnabled()) {

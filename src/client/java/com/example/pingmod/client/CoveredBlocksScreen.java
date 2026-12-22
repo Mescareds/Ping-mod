@@ -43,7 +43,7 @@ public final class CoveredBlocksScreen extends Screen {
  private static final Component MODS_HEADER=Component.literal("MODS");
  private static final Component DONE_LABEL=Component.translatable("gui.done");
  private static final String[] DESCRIPTIONS={
-  "Experimental. Hiding interior leaf faces can change how trees look. Leave off for vanilla leaves.",
+  "Skip building fully enclosed opaque leaf models. Cutout leaves keep vanilla rendering.",
   "Checks all six neighboring faces before skipping a block.",
   "Controls whether fully covered block entities are culled.",
   "Controls mob occlusion while keeping mobs visible in spectator mode.",

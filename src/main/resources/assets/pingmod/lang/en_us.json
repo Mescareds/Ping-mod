@@ -45,7 +45,7 @@
   "options.pingmod.leafCulling": "Leaf Culling",
   "options.pingmod.leafCulling.on": "Leaf Culling: ON",
   "options.pingmod.leafCulling.off": "Leaf Culling: OFF",
-  "options.pingmod.leafCulling.tooltip": "Experimental. Hides interior leaf faces and may change how trees look.",
+  "options.pingmod.leafCulling.tooltip": "Skip building fully enclosed opaque leaf models. Cutout leaves keep vanilla rendering.",
   "options.pingmod.camera": "Camera Settings",
   "options.pingmod.smoothCamera": "Smooth Camera",
   "options.pingmod.smoothStrength": "Smoothing Strength",
