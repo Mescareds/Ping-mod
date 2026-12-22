@@ -3,7 +3,6 @@ package com.example.pingmod;
 import com.example.pingmod.client.BlockEntityOcclusionCheck;
 import com.example.pingmod.client.CoveredBlocksScreen;
 import com.example.pingmod.client.MobOcclusionCheck;
-import com.example.pingmod.client.MemoryConfig;
 import com.example.pingmod.client.ParticleCullingConfig;
 import com.example.pingmod.client.VisibilityConfig;
 import net.fabricmc.api.ClientModInitializer;
@@ -25,7 +24,6 @@ public class PingModClient implements ClientModInitializer {
         Minecraft client = Minecraft.getInstance();
         VisibilityConfig.load(client);
         ParticleCullingConfig.load(client);
-        MemoryConfig.load(client);
 
         ClientTickEvents.END_CLIENT_TICK.register(clientInstance -> {
             boolean hasPlayer = clientInstance.player != null;

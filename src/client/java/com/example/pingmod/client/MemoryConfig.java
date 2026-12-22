@@ -24,8 +24,11 @@ public final class MemoryConfig {
 
     private MemoryConfig() {}
 
-    public static void load(Minecraft client) {
-        Path configDir = client.gameDirectory.toPath().resolve("config");
+    // Only the settings screens use the launcher helper. Delay its OS query and
+    // file I/O until a menu first reads or changes a stored preference.
+    private static synchronized void loadIfNeeded() {
+        if (configPath != null) return;
+        Path configDir = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
         configPath = configDir.resolve("pingmod-memory.properties");
         if (Files.exists(configPath)) {
             Properties properties = new Properties();
@@ -47,8 +50,15 @@ public final class MemoryConfig {
         save();
     }
 
-    public static boolean isEnabled() { return enabled; }
-    public static int getTargetGb() { return targetGb; }
+    public static boolean isEnabled() {
+        loadIfNeeded();
+        return enabled;
+    }
+
+    public static int getTargetGb() {
+        loadIfNeeded();
+        return targetGb;
+    }
     public static long getCurrentMaxHeapGb() {
         return Math.max(1L, Runtime.getRuntime().maxMemory() / (1024L * 1024L * 1024L));
     }
@@ -81,6 +91,7 @@ public final class MemoryConfig {
     }
 
     public static void setEnabled(boolean value) {
+        loadIfNeeded();
         if (enabled != value) {
             enabled = value;
             save();
@@ -88,6 +99,7 @@ public final class MemoryConfig {
     }
 
     public static void setTargetGb(int value) {
+        loadIfNeeded();
         int safeValue = Math.min(clamp(value), getRecommendedMaximumGb());
         if (targetGb != safeValue) {
             targetGb = safeValue;
