@@ -17,6 +17,7 @@
     "accessor.OptionsSubScreenAccessor",
     "VideoSettingsScreenMixin",
     "DebugOverlayWidthCacheMixin",
+    "GuiSnapshotMixin",
     "HudEffectSortCacheMixin"
   ],
   "injectors": {
