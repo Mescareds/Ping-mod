@@ -7,6 +7,7 @@ import com.example.pingmod.client.VisibilityConfig;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
 import static verify.SectionChecks.*;
@@ -106,6 +108,25 @@ public final class Checks {
             check(CoveredBlockCheck.canSkipModel(region, pos, STONE, models) == (model == weighted), "model safety");
             check(LeafCulling.isEnclosed(region, pos, leaf, models) == (model == weighted), "leaf model safety");
         }
+        var calls = new AtomicInteger();
+        var dynamic = new BlockStateModelSet(Map.of(), MODEL) {
+            @Override public BlockStateModel get(BlockState state) {
+                return calls.getAndIncrement() == 0 ? MODEL : withExtra;
+            }
+        };
+        var replacement = new BlockStateModelSet(Map.of(), withExtra);
+        CoveredBlockCheck.beginCompile(region, BASE, true, true);
+        try {
+            check(CoveredBlockCheck.canSkipModel(region, pos, STONE, MODELS), "simple enclosed model");
+            check(!CoveredBlockCheck.canSkipModel(region, pos, STONE, replacement), "stale model set");
+            check(CoveredBlockCheck.canSkipModel(region, pos, STONE, MODELS), "restored model set");
+            check(!CoveredBlockCheck.canSkipModel(region, pos, STONE, dynamic), "dynamic block model provider");
+            check(!LeafCulling.isEnclosed(region, pos, leaf, dynamic), "dynamic leaf model provider");
+            check(calls.get() == 0, "culling consumed a dynamic model transition");
+        } finally {
+            CoveredBlockCheck.endCompile();
+        }
+        System.out.println("PASS model replacement and custom providers");
         System.out.println("PASS model subclasses, unculled quads and weighted variants");
     }
 

@@ -95,6 +95,9 @@ public final class CoveredBlockCheck {
 
     static boolean canSkipModel(BlockAndTintGetter level, BlockPos pos, BlockState state,
                                 BlockStateModelSet models, boolean useFaceRules) {
+        // A custom provider can change its answer on each call. Do not consume
+        // its first result or assume that later blocks share the same geometry.
+        if (models == null || models.getClass() != BlockStateModelSet.class) return false;
         CompileCache cache = COMPILE_CACHE.get();
         if (cache != null && (!cache.active || cache.region != level)) cache = null;
         if (!checkFullyOccluded(level, pos, cache, useFaceRules ? state : null)) return false;

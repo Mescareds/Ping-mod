@@ -4,7 +4,7 @@ import com.example.pingmod.client.VisibilityConfig;
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Map;
+import java.util.IdentityHashMap;
 import java.util.Random;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -21,12 +21,11 @@ final class BuildChecks {
 
     private enum Scene { AIR, STONE, GLASS, LEAVES, CANOPY, MIXED }
 
-    private static final class CountModels extends BlockStateModelSet {
+    private static final class CountModels extends IdentityHashMap<BlockState, BlockStateModel> {
         int lookups;
-        CountModels() { super(Map.of(), MODEL); }
-        @Override public BlockStateModel get(BlockState state) {
+        @Override public BlockStateModel getOrDefault(Object state, BlockStateModel missing) {
             lookups++;
-            return super.get(state);
+            return super.getOrDefault(state, missing);
         }
     }
 
@@ -85,7 +84,7 @@ final class BuildChecks {
 
     private static void measure(Scene scene, Region region, int batches) {
         var counter = new CountModels();
-        var compiler = new SectionCompiler(false, false, counter, null, null);
+        var compiler = new SectionCompiler(false, false, new BlockStateModelSet(counter, MODEL), null, null);
         var bean = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
         check(bean.isThreadAllocatedMemoryEnabled(), "thread allocation counters unavailable");
         long[] elapsed = new long[batches], bytes = new long[batches];
