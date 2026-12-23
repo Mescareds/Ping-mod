@@ -18,10 +18,34 @@ final class CacheChecks {
         options(true, false);
         checkPaddedVolume();
         options(true, true);
+        checkBorderCenters();
         checkParallelBuilds();
         checkPartialFaces();
         checkCancellation();
         checkNesting();
+    }
+
+    private static void checkBorderCenters() {
+        var region = new Region(new Snapshot());
+        region.snapshot.fill(STONE, STONE);
+        var cursor = new BlockPos.MutableBlockPos();
+        var origin = BASE.origin();
+        CoveredBlockCheck.beginCompile(region, BASE, true, true);
+        try {
+            for (int y = -1; y <= 16; y++) for (int z = -1; z <= 16; z++) for (int x = -1; x <= 16; x++) {
+                cursor.setWithOffset(origin, x, y, z);
+                // The test snapshot returns air outside the padded cube. A border
+                // center must not wrap an outside neighbor into an adjacent row.
+                boolean interior = x >= 0 && x < 16 && y >= 0 && y < 16 && z >= 0 && z < 16;
+                check(CoveredBlockCheck.getCompileBlockState(region, cursor) == STONE, "border center");
+                check(CoveredBlockCheck.canSkipModel(region, cursor, STONE, MODELS) == interior, "wrapped neighbor");
+                check(CoveredBlockCheck.isCurrentBlockCovered() == interior, "current cover");
+                check(CoveredBlockCheck.isFullyOccluded(region, cursor) == interior, "explicit cover");
+            }
+        } finally {
+            CoveredBlockCheck.endCompile();
+        }
+        System.out.println("PASS 4096 interior and 1736 border centers at a negative section origin");
     }
 
     private static void checkPartialFaces() {

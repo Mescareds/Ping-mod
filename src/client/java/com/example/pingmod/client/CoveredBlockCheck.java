@@ -142,19 +142,20 @@ public final class CoveredBlockCheck {
 
     private static boolean checkFullyOccluded(BlockAndTintGetter level, BlockPos pos, CompileCache cache,
                                                BlockState center) {
-        BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
-        if (cache != null && cache.stateCacheEnabled && cache.region == level && cache.inSection(pos)) {
+        int i = cache != null && cache.stateCacheEnabled && cache.region == level
+                ? cache.interiorIndex(pos) : -1;
+        if (i >= 0) {
             // Only interior centers may use fixed strides. All six neighbors
             // are then valid, including those in the adjacent section.
-            int i = cache.paddedIndex(pos);
-            return cache.hidden(i + PLANE, neighbor, pos, center, Direction.UP)
-                && cache.hidden(i + 1, neighbor, pos, center, Direction.EAST)
-                && cache.hidden(i - 1, neighbor, pos, center, Direction.WEST)
-                && cache.hidden(i + WIDTH, neighbor, pos, center, Direction.SOUTH)
-                && cache.hidden(i - WIDTH, neighbor, pos, center, Direction.NORTH)
-                && cache.hidden(i - PLANE, neighbor, pos, center, Direction.DOWN);
+            return cache.hidden(i + PLANE, pos, center, Direction.UP)
+                && cache.hidden(i + 1, pos, center, Direction.EAST)
+                && cache.hidden(i - 1, pos, center, Direction.WEST)
+                && cache.hidden(i + WIDTH, pos, center, Direction.SOUTH)
+                && cache.hidden(i - WIDTH, pos, center, Direction.NORTH)
+                && cache.hidden(i - PLANE, pos, center, Direction.DOWN);
         }
 
+        BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
         for (Direction face : FACES) {
             neighbor.setWithOffset(pos, face);
             if (!hidden(level, neighbor, cache, center, face)) return false;
@@ -212,6 +213,7 @@ public final class CoveredBlockCheck {
         private boolean stateCacheEnabled;
         private boolean sixFaceEnabled;
         private final BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos();
+        private final BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
         private boolean hasCurrentPos;
         private boolean visibilityCheckDone;
         private boolean currentBlockFullyOccluded;
@@ -258,13 +260,12 @@ public final class CoveredBlockCheck {
             this.lastModels = null;
         }
 
-        private boolean hidden(int index, BlockPos.MutableBlockPos cursor, BlockPos pos,
-                               BlockState center, Direction face) {
+        private boolean hidden(int index, BlockPos pos, BlockState center, Direction face) {
             BlockState state = states[index];
             if (state == null) {
-                cursor.setWithOffset(pos, face);
+                neighborPos.setWithOffset(pos, face);
                 // Keep vanilla region lookup on misses. The snapshot hook fills the slot.
-                state = region.getBlockState(cursor);
+                state = region.getBlockState(neighborPos);
             }
             return CoveredBlockCheck.hidden(center, state, face, this);
         }
@@ -300,17 +301,20 @@ public final class CoveredBlockCheck {
             return y * PLANE + z * WIDTH + x;
         }
 
-        private boolean inSection(BlockPos pos) {
-            return indexOrMinusOne(pos) >= 0;
+        private int interiorIndex(BlockPos pos) {
+            int x = pos.getX() - minX;
+            int y = pos.getY() - minY;
+            int z = pos.getZ() - minZ;
+            // Every coordinate must fit four unsigned bits, including at negative world origins.
+            if (((x | y | z) & ~15) != 0) return -1;
+            return (y + 1) * PLANE + (z + 1) * WIDTH + x + 1;
         }
 
         private int indexOrMinusOne(BlockPos pos) {
             int x = pos.getX() - this.minX;
             int y = pos.getY() - this.minY;
             int z = pos.getZ() - this.minZ;
-            if ((x | y | z) < 0 || x >= 16 || y >= 16 || z >= 16) {
-                return -1;
-            }
+            if (((x | y | z) & ~15) != 0) return -1;
             return (y << 8) | (z << 4) | x;
         }
     }
