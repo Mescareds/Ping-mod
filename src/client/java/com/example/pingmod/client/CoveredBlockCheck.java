@@ -89,11 +89,15 @@ public final class CoveredBlockCheck {
 
     public static boolean canSkipModel(BlockAndTintGetter level, BlockPos pos, BlockState state,
                                        BlockStateModelSet models) {
+        // Only the separate opaque leaf option may reject leaf-to-leaf faces.
+        return canSkipModel(level, pos, state, models, !(state.getBlock() instanceof LeavesBlock));
+    }
+
+    static boolean canSkipModel(BlockAndTintGetter level, BlockPos pos, BlockState state,
+                                BlockStateModelSet models, boolean useFaceRules) {
         CompileCache cache = COMPILE_CACHE.get();
         if (cache != null && (!cache.active || cache.region != level)) cache = null;
-        // Leave leaf-to-leaf rejection to the separate opaque leaf option.
-        BlockState center = state.getBlock() instanceof LeavesBlock ? null : state;
-        if (!checkFullyOccluded(level, pos, cache, center)) return false;
+        if (!checkFullyOccluded(level, pos, cache, useFaceRules ? state : null)) return false;
         if (cache == null) return DirectionalModel.canCull(models.get(state));
         // Repeated stone, dirt, etc. reuse one decision. Never retain a model set across builds.
         if (cache.lastState != state || cache.lastModels != models) {

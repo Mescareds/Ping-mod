@@ -80,10 +80,17 @@ public final class SectionChecks {
     static final class Region extends RenderSectionRegion {
         final Snapshot snapshot;
         final BitSet seen = new BitSet(5832);
+        int lookups;
 
         Region(Snapshot snapshot) {
             super(null, BASE.x() - 1, BASE.y() - 1, BASE.z() - 1, copies(snapshot));
             this.snapshot = snapshot;
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos) {
+            lookups++;
+            return super.getBlockState(pos);
         }
 
         static SectionCopy[] copies(Snapshot snapshot) {
