@@ -1,5 +1,6 @@
 package com.example.pingmod.mixin;
 
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.example.pingmod.PingMod;
@@ -9,6 +10,7 @@ import com.example.pingmod.client.VisibilityConfig;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import net.minecraft.ReportedException;
 import net.minecraft.client.renderer.SectionBufferBuilderPack;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
@@ -38,10 +40,16 @@ abstract class SectionCompilerMixin {
             VertexSorting sorting, SectionBufferBuilderPack builders, Operation<SectionCompiler.Results> original) {
         boolean states = VisibilityConfig.isSectionRenderCacheEnabled();
         boolean faces = VisibilityConfig.isSixFaceBlockCheckEnabled();
-        if (!states && !faces) return original.call(sectionPos, region, sorting, builders);
+        if (!states && !faces && !CoveredBlockCheck.hasActiveCompile()) {
+            return original.call(sectionPos, region, sorting, builders);
+        }
         CoveredBlockCheck.beginCompile(region, sectionPos, states, faces);
         try {
             return original.call(sectionPos, region, sorting, builders);
+        } catch (ReportedException report) {
+            // Vanilla wraps failures inside the per-block loop, including neighbor reads.
+            if (report.getCause() instanceof CancellationException cancelled) throw cancelled;
+            throw report;
         } finally {
             CoveredBlockCheck.endCompile();
         }
@@ -70,6 +78,9 @@ abstract class SectionCompilerMixin {
                     && CoveredBlockCheck.canSkipModel(region, currentPos.get(), state, blockModelSet)) {
                 return RenderShape.INVISIBLE;
             }
+        } catch (CancellationException cancelled) {
+            // A cancelled section must unwind the compile scope, not continue collecting models.
+            throw cancelled;
         } catch (RuntimeException exception) {
             if (WARNED_ABOUT_VISIBILITY_FAILURE.compareAndSet(false, true)) {
                 PingMod.LOGGER.warn("Covered-block check failed; rendering blocks normally as a fallback.", exception);

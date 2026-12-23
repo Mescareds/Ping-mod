@@ -23,13 +23,17 @@ public final class CoveredBlockCheck {
     private CoveredBlockCheck() {
     }
 
+    public static boolean hasActiveCompile() {
+        CompileCache cache = COMPILE_CACHE.get();
+        return cache != null && cache.active;
+    }
+
     public static void beginCompile(RenderSectionRegion region, SectionPos sectionPos,
                                     boolean sectionCacheEnabled, boolean sixFaceEnabled) {
         CompileCache cache = COMPILE_CACHE.get();
-        if (!sectionCacheEnabled && !sixFaceEnabled) {
-            COMPILE_CACHE.remove();
-            return;
-        }
+        // A nested compile may start after both settings have been turned off.
+        // Give it a scope of its own so its cleanup restores the outer snapshot.
+        if (!sectionCacheEnabled && !sixFaceEnabled && (cache == null || !cache.active)) return;
         if (cache == null || cache.active) {
             CompileCache parent = cache;
             cache = new CompileCache();
@@ -41,7 +45,7 @@ public final class CoveredBlockCheck {
 
     public static void endCompile() {
         CompileCache cache = COMPILE_CACHE.get();
-        if (cache != null) {
+        if (cache != null && cache.active) {
             cache.end();
             if (cache.parent != null) COMPILE_CACHE.set(cache.parent);
         }
@@ -197,7 +201,7 @@ public final class CoveredBlockCheck {
         private void begin(RenderSectionRegion region, SectionPos sectionPos,
                            boolean stateCacheEnabled, boolean sixFaceEnabled) {
             this.region = region;
-            this.active = stateCacheEnabled || sixFaceEnabled;
+            this.active = true;
             this.stateCacheEnabled = stateCacheEnabled;
             this.sixFaceEnabled = sixFaceEnabled;
             this.hasCurrentPos = false;

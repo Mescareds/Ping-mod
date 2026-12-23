@@ -37,6 +37,7 @@ public final class Checks {
         check(!toggle.getter().get(), "disabled cache setting");
         Renderer.register(new TessellationProbe());
         SectionChecks.run(Integer.getInteger("pingmod.rounds", 4));
+        CacheChecks.run();
         checkMasks();
         checkModels();
         checkSolidShortcut();

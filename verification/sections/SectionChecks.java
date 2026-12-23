@@ -48,12 +48,18 @@ public final class SectionChecks {
     static final class Snapshot extends SectionCopy {
         final BlockState[] states = new BlockState[18 * 18 * 18];
         int reads;
+        int cancelAt = -1;
 
         Snapshot() { super(null, -1); }
 
         @Override
         public BlockState getBlockState(BlockPos pos) {
             reads++;
+            if (reads == cancelAt) throw new java.util.concurrent.CancellationException("test cancellation");
+            int x = pos.getX() - BASE.minBlockX();
+            int y = pos.getY() - BASE.minBlockY();
+            int z = pos.getZ() - BASE.minBlockZ();
+            if (x < -1 || x > 16 || y < -1 || y > 16 || z < -1 || z > 16) return AIR;
             return states[id(pos)];
         }
 
