@@ -9,6 +9,7 @@ import java.util.concurrent.Future;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 import static verify.SectionChecks.*;
 
@@ -18,8 +19,31 @@ final class CacheChecks {
         checkPaddedVolume();
         options(true, true);
         checkParallelBuilds();
+        checkPartialFaces();
         checkCancellation();
         checkNesting();
+    }
+
+    private static void checkPartialFaces() {
+        var states = new ArrayList<BlockState>();
+        for (var block : java.util.List.of(Blocks.STONE_SLAB, Blocks.OAK_STAIRS, Blocks.STONE_STAIRS,
+                Blocks.BRICK_STAIRS, Blocks.COBBLESTONE_STAIRS, Blocks.OAK_SLAB, Blocks.OAK_TRAPDOOR)) {
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                if (state.getFluidState().isEmpty()) states.add(state);
+            }
+        }
+        check(states.size() > 128, "insufficient state variety");
+        var region = new Region(new Snapshot());
+        var random = new Random(437);
+        for (int section = 0; section < 64; section++) {
+            for (int i = 0; i < region.snapshot.states.length; i++) {
+                // Alternate narrow and broad palettes to exercise both hits and slot replacement.
+                int limit = section % 2 == 0 ? 4 : states.size();
+                region.snapshot.states[i] = random.nextInt(3) == 0 ? STONE : states.get(random.nextInt(limit));
+            }
+            verify(region, true, true);
+        }
+        System.out.println("PASS 64 partial-block sections with " + states.size() + " non-waterlogged states");
     }
 
     private static void checkPaddedVolume() {

@@ -165,9 +165,13 @@ public final class CoveredBlockCheck {
     private static final Direction[] FACES = { Direction.UP, Direction.EAST, Direction.WEST,
             Direction.SOUTH, Direction.NORTH, Direction.DOWN };
 
-    private static boolean hidden(BlockState center, BlockState neighbor, Direction face) {
+    private static boolean hidden(BlockState center, BlockState neighbor, Direction face, CompileCache cache) {
         if (neighbor.isSolidRender()) return true;
-        return center != null && !neighbor.isAir() && !Block.shouldRenderFace(center, neighbor, face);
+        if (center == null || neighbor.isAir()) return false;
+        if (cache != null && cache.stateCacheEnabled && center.canOcclude() && neighbor.canOcclude()) {
+            return cache.partialFaceHidden(center, neighbor, face);
+        }
+        return !Block.shouldRenderFace(center, neighbor, face);
     }
 
     private static boolean hidden(BlockAndTintGetter level, BlockPos pos, CompileCache cache,
@@ -181,13 +185,18 @@ public final class CoveredBlockCheck {
                 BlockState state = level.getBlockState(pos);
                 // Never reuse a pair-specific face decision for a different center or direction.
                 cache.solidRender[index] = (byte) (state.isSolidRender() ? 2 : 1);
-                return hidden(center, state, face);
+                return hidden(center, state, face, null);
             }
         }
-        return hidden(center, level.getBlockState(pos), face);
+        return hidden(center, level.getBlockState(pos), face, null);
     }
 
     private static final class CompileCache {
+        private static final int PAIR_SLOTS = 128;
+        private BlockState[] centers;
+        private BlockState[] neighbors;
+        private byte[] visible;
+        private boolean usedPairs;
         private BlockState[] states;
         private CompileCache parent;
         private byte[] solidRender;
@@ -235,6 +244,11 @@ public final class CoveredBlockCheck {
         private void end() {
             // Release snapshot references on success, cancellation and failure.
             if (this.stateCacheEnabled) java.util.Arrays.fill(this.states, null);
+            if (usedPairs) {
+                java.util.Arrays.fill(centers, null);
+                java.util.Arrays.fill(neighbors, null);
+                usedPairs = false;
+            }
             this.active = false;
             this.stateCacheEnabled = false;
             this.sixFaceEnabled = false;
@@ -252,7 +266,30 @@ public final class CoveredBlockCheck {
                 // Keep vanilla region lookup on misses. The snapshot hook fills the slot.
                 state = region.getBlockState(cursor);
             }
-            return CoveredBlockCheck.hidden(center, state, face);
+            return CoveredBlockCheck.hidden(center, state, face, this);
+        }
+
+        // Partial shapes can make vanilla allocate a shape-pair key for every test.
+        // Remember only visible faces. A hit always falls back to normal rendering.
+        private boolean partialFaceHidden(BlockState center, BlockState neighbor, Direction face) {
+            if (centers == null) {
+                centers = new BlockState[PAIR_SLOTS];
+                neighbors = new BlockState[PAIR_SLOTS];
+                visible = new byte[PAIR_SLOTS];
+            }
+            int slot = (31 * System.identityHashCode(center) + System.identityHashCode(neighbor)) & (PAIR_SLOTS - 1);
+            int bit = 1 << face.ordinal();
+            boolean match = centers[slot] == center && neighbors[slot] == neighbor;
+            if (match && (visible[slot] & bit) != 0) return false;
+            if (!Block.shouldRenderFace(center, neighbor, face)) return true;
+            if (!match) {
+                centers[slot] = center;
+                neighbors[slot] = neighbor;
+                visible[slot] = 0;
+                usedPairs = true;
+            }
+            visible[slot] |= (byte) bit;
+            return false;
         }
 
         private int paddedIndex(BlockPos pos) {
