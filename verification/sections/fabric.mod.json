@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "pingmod_test_fixture",
+  "version": "1.0.0",
+  "environment": "client",
+  "mixins": ["fixture.mixins.json"]
+}

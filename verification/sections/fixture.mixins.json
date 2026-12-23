@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "verify.fixture",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["RegionFixture", "CopyFixture"],
+  "injectors": { "defaultRequire": 1 }
+}
