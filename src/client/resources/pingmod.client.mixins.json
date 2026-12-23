@@ -14,6 +14,7 @@
     "SingleInstanceDrawMixin",
     "SectionCompilerMixin",
     "RegionStateCacheMixin",
+    "VisGraphMixin",
     "accessor.SingleVariantAccessor",
     "accessor.WeightedVariantsAccessor",
     "MobRenderMixin",

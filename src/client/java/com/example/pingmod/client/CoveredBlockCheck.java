@@ -28,6 +28,11 @@ public final class CoveredBlockCheck {
         return cache != null && cache.active;
     }
 
+    public static boolean isSectionCacheActive() {
+        CompileCache cache = COMPILE_CACHE.get();
+        return cache != null && cache.stateCacheEnabled;
+    }
+
     public static void beginCompile(RenderSectionRegion region, SectionPos sectionPos,
                                     boolean sectionCacheEnabled, boolean sixFaceEnabled) {
         CompileCache cache = COMPILE_CACHE.get();

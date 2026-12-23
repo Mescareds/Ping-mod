@@ -41,6 +41,7 @@ public final class Checks {
         checkMasks();
         checkModels();
         checkSolidShortcut();
+        GraphChecks.run(Integer.getInteger("pingmod.graphs", 512), Integer.getInteger("pingmod.batches", 0));
     }
 
     private static void checkMasks() {

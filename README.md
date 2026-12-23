@@ -12,6 +12,10 @@ The separate Minecraft 1.21.11 project remains OpenGL-only; it does not add Vulk
 
 During section builds, **Six-Face Block Check** skips a block model when all six faces are hidden by vanilla rules. For example, matching glass can hide an internal glass face, while glass next to stone leaves the stone visible. Simple models and weighted variants qualify only when every quad has a culling direction. Other models follow the normal rendering path. The separate leaf setting controls checks between opaque leaves. Fluids and block entities are handled separately.
 
+**Section Render Cache** shares snapshot reads within a section build. During the same build, Ping Mod also traces connected open space in horizontal runs to compute which section faces connect. Each worker reuses an 8 KiB stack. Vanilla still handles sparse and fully opaque sections and decides which sections the camera can see. Turning off the cache restores the standard connectivity calculation.
+
+The connectivity implementation draws on [the original Minecraft cave-culling explanation](https://tomcc.github.io/2014/08/31/visibility-1.html) and the idea of [scanline seed filling](https://github.com/erich666/GraphicsGems/blob/master/gems/SeedFill.c). The [headless tests](verification/sections) compare its results with Minecraft 26.3.
+
 **Particle culling:** single-quad particles more than 96 blocks from the camera are skipped during render-state extraction. Particle ticking and simulation continue, so distant effects are not frozen or deleted. Vanilla frustum culling still applies. The option can be toggled in Ping Mod's settings or Sodium's mod options when Sodium is installed. It is enabled by default and stored separately in `config/pingmod-particles.properties`.
 
 The covered-block setting remains available in **Options → Video Settings** and is saved in `config/pingmod.properties`.

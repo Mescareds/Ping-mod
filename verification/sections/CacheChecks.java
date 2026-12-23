@@ -106,21 +106,25 @@ final class CacheChecks {
         var pos = BASE.origin();
         CoveredBlockCheck.beginCompile(outer, BASE, true, true);
         try {
+            check(CoveredBlockCheck.isSectionCacheActive(), "missing section cache");
             check(outer.getBlockState(pos) == STONE, "outer state");
             check(inner.getBlockState(pos) == GLASS, "region isolation");
             for (int flags : new int[]{3, 2, 1, 0}) {
                 CoveredBlockCheck.beginCompile(inner, BASE, (flags & 1) != 0, (flags & 2) != 0);
                 try {
+                    check(CoveredBlockCheck.isSectionCacheActive() == ((flags & 1) != 0), "inner graph option");
                     check(inner.getBlockState(pos) == GLASS, "inner state");
                 } finally {
                     CoveredBlockCheck.endCompile();
                 }
                 check(outer.getBlockState(pos) == STONE, "outer state after nested compile");
+                check(CoveredBlockCheck.isSectionCacheActive(), "outer graph option");
                 check(outer.snapshot.reads == 1, "lost outer cache after nested settings " + flags);
             }
         } finally {
             CoveredBlockCheck.endCompile();
         }
+        check(!CoveredBlockCheck.isSectionCacheActive(), "cache leaked outside build");
         System.out.println("PASS nested builds and independent regions for all settings");
     }
 }
