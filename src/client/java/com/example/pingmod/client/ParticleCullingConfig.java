@@ -15,8 +15,9 @@ import net.minecraft.world.phys.AABB;
 
 public final class ParticleCullingConfig {
     private static final String ENABLED_KEY = "cull-distant-particles";
-    private static final double MAX_RENDER_DISTANCE = 96.0;
-    private static final double MAX_RENDER_DISTANCE_SQUARED = MAX_RENDER_DISTANCE * MAX_RENDER_DISTANCE;
+    private static final String DISTANCE_KEY = "particle-distance-chunks";
+    private static int distanceChunks = 6;
+    private static volatile double distanceSquared = 9216.0;
 
     private static volatile boolean enabled = false;
     // One immutable snapshot is published per tick; each particle needs only one volatile read.
@@ -36,6 +37,8 @@ public final class ParticleCullingConfig {
         try (InputStream input = Files.newInputStream(configPath)) {
             properties.load(input);
             enabled = Boolean.parseBoolean(properties.getProperty(ENABLED_KEY, "false"));
+            try { applyDistance(Integer.parseInt(properties.getProperty(DISTANCE_KEY, "6"))); }
+            catch (NumberFormatException ignored) { applyDistance(6); }
         } catch (IOException | IllegalArgumentException exception) {
             enabled = false;
         }
@@ -50,6 +53,20 @@ public final class ParticleCullingConfig {
             return;
         }
         enabled = value;
+        save();
+    }
+
+    public static int getDistanceChunks() { return distanceChunks; }
+
+    private static void applyDistance(int value) {
+        distanceChunks = Math.max(1, Math.min(128, value));
+        double blocks = distanceChunks * 16.0;
+        distanceSquared = blocks * blocks;
+    }
+
+    public static void setDistanceChunks(int value) {
+        if (distanceChunks == Math.max(1, Math.min(128, value))) return;
+        applyDistance(value);
         save();
     }
 
@@ -83,7 +100,7 @@ public final class ParticleCullingConfig {
         double dz = position.z < bounds.minZ ? bounds.minZ - position.z
             : position.z > bounds.maxZ ? position.z - bounds.maxZ : 0.0;
 
-        return dx * dx + dy * dy + dz * dz > MAX_RENDER_DISTANCE_SQUARED;
+        return dx * dx + dy * dy + dz * dz > distanceSquared;
     }
 
     private record PlayerPosition(double x, double y, double z) {
@@ -97,6 +114,7 @@ public final class ParticleCullingConfig {
         Path temporaryPath = configPath.resolveSibling(configPath.getFileName() + ".tmp");
         Properties properties = new Properties();
         properties.setProperty(ENABLED_KEY, Boolean.toString(enabled));
+        properties.setProperty(DISTANCE_KEY, Integer.toString(distanceChunks));
 
         try {
             Files.createDirectories(configPath.getParent());
