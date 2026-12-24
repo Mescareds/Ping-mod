@@ -59,9 +59,8 @@ public final class MobOcclusionCheck {
         }
         long gameTime = level.getGameTime();
         if (cachedLevel != level || (cachedGameTime != Long.MIN_VALUE && gameTime < cachedGameTime)) {
-            OCCLUSION_CACHE.clear();
+            clearCache();
             cachedLevel = level;
-            lastPruneGameTime = Long.MIN_VALUE;
         }
         if (cachedGameTime != gameTime) checksThisTick = 0;
         cachedGameTime = gameTime;
