@@ -30,17 +30,16 @@ abstract class LeavesCullMixin {
         var block = state.getBlock();
         var neighborBlock = neighborState.getBlock();
 
+        if (block == neighborBlock) {
+            if (block instanceof LeavesBlock
+                    || (state.is(BlockTags.LEAVES) && (state == neighborState || neighborState.is(BlockTags.LEAVES)))) {
+                cir.setReturnValue(true);
+            }
+            return;
+        }
+
+        // Different block types qualify only when both are LeavesBlock instances.
         if (block instanceof LeavesBlock && neighborBlock instanceof LeavesBlock) {
-            cir.setReturnValue(true);
-            return;
-        }
-
-        // Different block types cannot qualify for the tagged-leaf fallback.
-        if (block != neighborBlock) {
-            return;
-        }
-
-        if (state.is(BlockTags.LEAVES) && (state == neighborState || neighborState.is(BlockTags.LEAVES))) {
             cir.setReturnValue(true);
         }
     }
