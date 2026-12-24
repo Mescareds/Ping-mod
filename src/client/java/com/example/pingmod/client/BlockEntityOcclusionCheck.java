@@ -9,9 +9,7 @@ import net.minecraft.world.level.Level;
 
 public final class BlockEntityOcclusionCheck {
     // This cache resets every tick; cap unusually dense single-tick scenes.
-    private static final int MAX_CACHE_ENTRIES_PER_TICK = 1024;
-    private static final ThreadLocal<BlockPos.MutableBlockPos> NEIGHBOR_POS =
-        ThreadLocal.withInitial(BlockPos.MutableBlockPos::new);
+    private static final int MAX_CACHE_ENTRIES_PER_TICK = 512;
     private static final ThreadLocal<OcclusionCache> OCCLUSION_CACHE =
         ThreadLocal.withInitial(OcclusionCache::new);
     private static volatile Level currentLevel;
@@ -23,7 +21,6 @@ public final class BlockEntityOcclusionCheck {
     /** Releases per-thread cache storage when a client world is unloaded. */
     public static void clearCache() {
         OCCLUSION_CACHE.remove();
-        NEIGHBOR_POS.remove();
         currentGameTime = 0L;
         currentLevel = null;
     }
@@ -49,7 +46,7 @@ public final class BlockEntityOcclusionCheck {
             return cached;
         }
 
-        boolean fullyOccluded = checkFullyOccluded(level, pos);
+        boolean fullyOccluded = checkFullyOccluded(level, pos, cache.neighbor);
         // Keep existing hot entries when the cap is reached; clearing the whole map
         // would make a dense scene recompute every block entity on every frame.
         if (cache.results.size() < MAX_CACHE_ENTRIES_PER_TICK) {
@@ -58,8 +55,7 @@ public final class BlockEntityOcclusionCheck {
         return fullyOccluded;
     }
 
-    private static boolean checkFullyOccluded(Level level, BlockPos pos) {
-        BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
+    private static boolean checkFullyOccluded(Level level, BlockPos pos, BlockPos.MutableBlockPos neighbor) {
         neighbor.setWithOffset(pos, 0, 1, 0);
         if (!level.getBlockState(neighbor).isSolidRender()) {
             return false;
@@ -85,6 +81,7 @@ public final class BlockEntityOcclusionCheck {
     }
 
     private static final class OcclusionCache {
+        private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
         private final Map<BlockEntity, Boolean> results = new IdentityHashMap<>();
         private Level level;
         private long gameTime = Long.MIN_VALUE;
