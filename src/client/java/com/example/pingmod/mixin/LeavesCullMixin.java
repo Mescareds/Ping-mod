@@ -28,6 +28,13 @@ abstract class LeavesCullMixin {
     ) {
         if (!com.example.pingmod.client.VisibilityConfig.isLeafCullingEnabled()) return;
         var block = state.getBlock();
+        // Identical states necessarily share the same block and tag membership.
+        if (state == neighborState) {
+            if (block instanceof LeavesBlock || state.is(BlockTags.LEAVES)) {
+                cir.setReturnValue(true);
+            }
+            return;
+        }
         var neighborBlock = neighborState.getBlock();
 
         if (block == neighborBlock) {
