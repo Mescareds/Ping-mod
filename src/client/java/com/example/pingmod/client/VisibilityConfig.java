@@ -24,8 +24,6 @@ public final class VisibilityConfig {
     private static volatile boolean mobOcclusionEnabled = false;
     // Experimental static inventory layer caching is opt-in and defaults to OFF.
     private static volatile boolean inventoryStaticLayerCacheEnabled = false;
-    // One cheap hot-path flag avoids ThreadLocal/cache work for every compiled block
-    // when six-face checking is disabled.
     private static volatile boolean leafCullingEnabled = false;
     private static volatile int leafCullingDistance = 16;
     private static volatile boolean smoothCameraEnabled;
@@ -80,7 +78,6 @@ public final class VisibilityConfig {
             PingMod.LOGGER.warn("Could not read Ping Mod settings from {}.", source, exception);
             applyLegacyDefault(false);
         }
-        updateCompileOptimizationFlag();
         updateRenderers();
     }
 
@@ -91,10 +88,6 @@ public final class VisibilityConfig {
         sixFaceBlockCheckEnabled = false;
         blockEntityCullingEnabled = value;
         mobOcclusionEnabled = false;
-        updateCompileOptimizationFlag();
-    }
-
-    private static void updateCompileOptimizationFlag() {
     }
 
     public static boolean areCompileOptimizationsEnabled() { return sixFaceBlockCheckEnabled; }
@@ -139,7 +132,6 @@ public final class VisibilityConfig {
     public static void setSixFaceBlockCheckEnabled(boolean value) {
         if (sixFaceBlockCheckEnabled != value) {
             sixFaceBlockCheckEnabled = value;
-            updateCompileOptimizationFlag();
             updateRenderers();
             save();
         }
