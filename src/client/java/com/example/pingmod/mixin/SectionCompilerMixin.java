@@ -45,9 +45,7 @@ abstract class SectionCompilerMixin {
         SectionBufferBuilderPack builders,
         CallbackInfoReturnable<SectionCompiler.Results> cir
     ) {
-        if (VisibilityConfig.areCompileOptimizationsEnabled()) {
-            CoveredBlockCheck.endCompile();
-        }
+        CoveredBlockCheck.endCompile();
     }
 
     @Redirect(
