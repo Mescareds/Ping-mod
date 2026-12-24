@@ -97,12 +97,18 @@ public final class ParticleCullingConfig {
         AABB bounds = particle.getBoundingBox();
         double dx = position.x < bounds.minX ? bounds.minX - position.x
             : position.x > bounds.maxX ? position.x - bounds.maxX : 0.0;
-        double dy = position.y < bounds.minY ? bounds.minY - position.y
-            : position.y > bounds.maxY ? position.y - bounds.maxY : 0.0;
+        double limit = distanceSquared;
+        double squared = dx * dx;
+        if (squared > limit) return true;
+
         double dz = position.z < bounds.minZ ? bounds.minZ - position.z
             : position.z > bounds.maxZ ? position.z - bounds.maxZ : 0.0;
+        squared += dz * dz;
+        if (squared > limit) return true;
 
-        return dx * dx + dy * dy + dz * dz > distanceSquared;
+        double dy = position.y < bounds.minY ? bounds.minY - position.y
+            : position.y > bounds.maxY ? position.y - bounds.maxY : 0.0;
+        return squared + dy * dy > limit;
     }
 
     private record PlayerPosition(double x, double y, double z) {
