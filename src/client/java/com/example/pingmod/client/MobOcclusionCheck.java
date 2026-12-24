@@ -102,7 +102,8 @@ public final class MobOcclusionCheck {
         }
         checksThisTick++;
         AABB bounds = mob.getBoundingBox();
-        boolean fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
+        boolean fullyOccluded = !bounds.contains(cameraX, cameraY, cameraZ)
+            && checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
         if (cached == null) {
             cached = new CachedResult();
             OCCLUSION_CACHE.put(entity, cached);
@@ -112,8 +113,6 @@ public final class MobOcclusionCheck {
     }
 
     private static boolean checkFullyOccluded(Mob mob, Level level, Vec3 camera, AABB bounds) {
-        if (bounds.contains(camera)) return false;
-
         double centerX = (bounds.minX + bounds.maxX) * 0.5;
         double centerY = (bounds.minY + bounds.maxY) * 0.5;
         double centerZ = (bounds.minZ + bounds.maxZ) * 0.5;
