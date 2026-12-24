@@ -18,6 +18,7 @@ public final class MobOcclusionCheck {
     private static final double[] EDGE_SAMPLE_POINTS = {0.15, 0.85};
     // Bound retained entity references in worlds with heavy entity churn.
     private static final int MAX_CACHE_ENTRIES = 1024;
+    private static final long VISIBLE_CACHE_TICKS = 3;
     private static final long CACHE_PRUNE_INTERVAL_TICKS = 20;
     private static final long CACHE_ENTRY_MAX_IDLE_TICKS = 100;
     private static final Map<Entity, CachedResult> OCCLUSION_CACHE = new IdentityHashMap<>();
@@ -91,7 +92,10 @@ public final class MobOcclusionCheck {
         }
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
-        if (cached != null && cached.checkedGameTime == cachedGameTime && cached.matchesCamera(cameraX, cameraY, cameraZ)) {
+        // Stale visible results can only cause extra rendering, never hide a mob.
+        if (cached != null && (cached.fullyOccluded
+                ? cached.checkedGameTime == cachedGameTime && cached.matchesCamera(cameraX, cameraY, cameraZ)
+                : cachedGameTime - cached.checkedGameTime < VISIBLE_CACHE_TICKS)) {
             cached.lastAccessGameTime = cachedGameTime;
             return cached.fullyOccluded;
         }
