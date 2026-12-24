@@ -60,14 +60,9 @@ public final class MobOcclusionCheck {
         playerAvailable = true;
 
         if (lastPruneGameTime == Long.MIN_VALUE || gameTime - lastPruneGameTime >= CACHE_PRUNE_INTERVAL_TICKS) {
-            boolean removedEntity = OCCLUSION_CACHE.keySet().removeIf(Entity::isRemoved);
             OCCLUSION_CACHE.entrySet().removeIf(entry ->
-                gameTime - entry.getValue().lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
-            // A removed mob is the invalidation signal: refresh the remaining
-            // visibility results only after an entity leaves the world.
-            if (removedEntity) {
-                OCCLUSION_CACHE.clear();
-            }
+                entry.getKey().isRemoved()
+                    || gameTime - entry.getValue().lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
             lastPruneGameTime = gameTime;
         }
     }
@@ -83,7 +78,7 @@ public final class MobOcclusionCheck {
         }
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
-        if (cached != null && cached.matchesCamera(cameraX, cameraY, cameraZ)) {
+        if (cached != null && cached.checkedGameTime == cachedGameTime && cached.matchesCamera(cameraX, cameraY, cameraZ)) {
             cached.lastAccessGameTime = cachedGameTime;
             return cached.fullyOccluded;
         }
@@ -187,12 +182,14 @@ public final class MobOcclusionCheck {
 
     private static final class CachedResult {
         private long lastAccessGameTime;
+        private long checkedGameTime;
         private boolean fullyOccluded;
 
         private double cameraX, cameraY, cameraZ;
 
         private void update(long gameTime, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ) {
             this.lastAccessGameTime = gameTime;
+            this.checkedGameTime = gameTime;
             this.fullyOccluded = fullyOccluded;
             this.cameraX = cameraX;
             this.cameraY = cameraY;
