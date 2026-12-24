@@ -25,7 +25,7 @@ public final class MobOcclusionCheck {
     private static Level cachedLevel;
     private static long cachedGameTime = Long.MIN_VALUE;
     private static long lastPruneGameTime = Long.MIN_VALUE;
-    private static final int MAX_CHECKS_PER_TICK = 32;
+    private static final int MAX_CHECKS_PER_TICK = 24;
     private static int checksThisTick;
 
     private MobOcclusionCheck() {
