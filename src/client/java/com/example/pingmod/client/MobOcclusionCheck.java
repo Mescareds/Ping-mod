@@ -25,7 +25,6 @@ public final class MobOcclusionCheck {
     private static Level cachedLevel;
     private static long cachedGameTime = Long.MIN_VALUE;
     private static long lastPruneGameTime = Long.MIN_VALUE;
-    private static boolean playerAvailable;
     private static final int MAX_CHECKS_PER_TICK = 32;
     private static int checksThisTick;
 
@@ -47,7 +46,6 @@ public final class MobOcclusionCheck {
         cachedLevel = null;
         cachedGameTime = Long.MIN_VALUE;
         lastPruneGameTime = Long.MIN_VALUE;
-        playerAvailable = false;
         checksThisTick = 0;
     }
 
@@ -56,9 +54,7 @@ public final class MobOcclusionCheck {
         if (hasFailed()) return;
         Level level = client.level;
         if (client.player == null || client.player.isSpectator() || level == null) {
-            if (playerAvailable || cachedLevel != null) {
-                clearCache();
-            }
+            if (cachedLevel != null) clearCache();
             return;
         }
         long gameTime = level.getGameTime();
@@ -67,11 +63,8 @@ public final class MobOcclusionCheck {
             cachedLevel = level;
             lastPruneGameTime = Long.MIN_VALUE;
         }
-        if (cachedGameTime != gameTime) {
-            checksThisTick = 0;
-        }
+        if (cachedGameTime != gameTime) checksThisTick = 0;
         cachedGameTime = gameTime;
-        playerAvailable = true;
 
         if (lastPruneGameTime == Long.MIN_VALUE || gameTime - lastPruneGameTime >= CACHE_PRUNE_INTERVAL_TICKS) {
             if (!OCCLUSION_CACHE.isEmpty()) {
@@ -84,14 +77,8 @@ public final class MobOcclusionCheck {
     }
 
     public static boolean isFullyOccluded(Entity entity, double cameraX, double cameraY, double cameraZ) {
-        if (!(entity instanceof Mob mob)) {
-            return false;
-        }
-
         Level level = cachedLevel;
-        if (!playerAvailable || level == null || mob.level() != level) {
-            return false;
-        }
+        if (!(entity instanceof Mob mob) || level == null || mob.level() != level) return false;
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
         // Stale visible results can only cause extra rendering, never hide a mob.
@@ -120,9 +107,7 @@ public final class MobOcclusionCheck {
 
     private static boolean checkFullyOccluded(Mob mob, Level level, Vec3 camera) {
         AABB bounds = mob.getBoundingBox();
-        if (bounds.contains(camera)) {
-            return false;
-        }
+        if (bounds.contains(camera)) return false;
 
         double centerX = (bounds.minX + bounds.maxX) * 0.5;
         double centerY = (bounds.minY + bounds.maxY) * 0.5;
@@ -136,44 +121,34 @@ public final class MobOcclusionCheck {
 
         if (absX >= absY && absX >= absZ) {
             double x = dx < 0 ? bounds.minX + 0.001 : bounds.maxX - 0.001;
-            if (!isRayBlocked(level, mob, camera,
-                new Vec3(x, centerY, centerZ))) {
-                return false;
-            }
+            if (!isRayBlocked(level, mob, camera, new Vec3(x, centerY, centerZ))) return false;
             for (double ySample : EDGE_SAMPLE_POINTS) {
                 for (double zSample : EDGE_SAMPLE_POINTS) {
-                    Vec3 target = new Vec3(x, lerp(bounds.minY, bounds.maxY, ySample), lerp(bounds.minZ, bounds.maxZ, zSample));
-                    if (!isRayBlocked(level, mob, camera, target)) {
-                        return false;
-                    }
+                    if (!isRayBlocked(level, mob, camera, new Vec3(
+                        x,
+                        lerp(bounds.minY, bounds.maxY, ySample),
+                        lerp(bounds.minZ, bounds.maxZ, zSample)))) return false;
                 }
             }
         } else if (absY >= absZ) {
             double y = dy < 0 ? bounds.minY + 0.001 : bounds.maxY - 0.001;
-            if (!isRayBlocked(level, mob, camera,
-                new Vec3(centerX, y, centerZ))) {
-                return false;
-            }
+            if (!isRayBlocked(level, mob, camera, new Vec3(centerX, y, centerZ))) return false;
             for (double xSample : EDGE_SAMPLE_POINTS) {
                 for (double zSample : EDGE_SAMPLE_POINTS) {
-                    Vec3 target = new Vec3(lerp(bounds.minX, bounds.maxX, xSample), y, lerp(bounds.minZ, bounds.maxZ, zSample));
-                    if (!isRayBlocked(level, mob, camera, target)) {
-                        return false;
-                    }
+                    if (!isRayBlocked(level, mob, camera, new Vec3(
+                        lerp(bounds.minX, bounds.maxX, xSample), y,
+                        lerp(bounds.minZ, bounds.maxZ, zSample)))) return false;
                 }
             }
         } else {
             double z = dz < 0 ? bounds.minZ + 0.001 : bounds.maxZ - 0.001;
-            if (!isRayBlocked(level, mob, camera,
-                new Vec3(centerX, centerY, z))) {
-                return false;
-            }
+            if (!isRayBlocked(level, mob, camera, new Vec3(centerX, centerY, z))) return false;
             for (double xSample : EDGE_SAMPLE_POINTS) {
                 for (double ySample : EDGE_SAMPLE_POINTS) {
-                    Vec3 target = new Vec3(lerp(bounds.minX, bounds.maxX, xSample), lerp(bounds.minY, bounds.maxY, ySample), z);
-                    if (!isRayBlocked(level, mob, camera, target)) {
-                        return false;
-                    }
+                    if (!isRayBlocked(level, mob, camera, new Vec3(
+                        lerp(bounds.minX, bounds.maxX, xSample),
+                        lerp(bounds.minY, bounds.maxY, ySample),
+                        z))) return false;
                 }
             }
         }
