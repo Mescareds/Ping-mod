@@ -32,7 +32,7 @@ abstract class LeavesCullMixin {
 
         if (block == neighborBlock) {
             if (block instanceof LeavesBlock
-                    || (state.is(BlockTags.LEAVES) && (state == neighborState || neighborState.is(BlockTags.LEAVES)))) {
+                    || state.is(BlockTags.LEAVES)) {
                 cir.setReturnValue(true);
             }
             return;
