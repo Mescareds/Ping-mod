@@ -76,11 +76,13 @@ public final class ParticleCullingConfig {
             playerPosition = null;
             return;
         }
-        playerPosition = new PlayerPosition(
-            client.player.getX(),
-            client.player.getY(),
-            client.player.getZ()
-        );
+        double x = client.player.getX();
+        double y = client.player.getY();
+        double z = client.player.getZ();
+        PlayerPosition previous = playerPosition;
+        if (previous == null || previous.x != x || previous.y != y || previous.z != z) {
+            playerPosition = new PlayerPosition(x, y, z);
+        }
     }
 
     public static boolean shouldCull(SingleQuadParticle particle) {
