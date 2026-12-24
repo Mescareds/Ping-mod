@@ -37,7 +37,7 @@ public final class CoveredBlocksScreen extends Screen {
  private static final Component MODS_HEADER=Component.literal("MODS");
  private static final Component DONE_LABEL=Component.translatable("gui.done");
  private static final String[] DESCRIPTIONS={
-  "Caches block states while compiling chunk sections.",
+  "Removes shared internal faces between adjacent leaves. Changing this setting rebuilds chunks.",
   "Checks all six neighboring faces before skipping a block.",
   "Controls whether fully covered block entities are culled.",
   "Controls mob occlusion while keeping mobs visible in spectator mode.",
@@ -64,8 +64,8 @@ public final class CoveredBlocksScreen extends Screen {
  private Button header(Button.OnPress action){Button b=Button.builder(Component.empty(),action).bounds(x+18,y+45,contentW,row+7).build();b.setAlpha(0);return b;}
  @Override public void tick(){super.tick();blockAnim=step(blockAnim,blockOpen);particleAnim=step(particleAnim,particlesOpen);modsAnim=step(modsAnim,modsOpen);}
  private static float step(float v,boolean open){float d=(open?1:0)-v;return Math.abs(d)<.018f?(open?1:0):v+d*.30f;}
- private boolean getValue(int i){return switch(i){case 0->VisibilityConfig.isSectionRenderCacheEnabled();case 1->VisibilityConfig.isSixFaceBlockCheckEnabled();case 2->VisibilityConfig.isBlockEntityCullingEnabled();case 3->VisibilityConfig.isMobOcclusionEnabled();case 6->VisibilityConfig.isInventoryStaticLayerCacheEnabled();default->ParticleCullingConfig.isEnabled();};}
- private void setValue(int i,boolean v){switch(i){case 0->VisibilityConfig.setSectionRenderCacheEnabled(v);case 1->VisibilityConfig.setSixFaceBlockCheckEnabled(v);case 2->VisibilityConfig.setBlockEntityCullingEnabled(v);case 3->VisibilityConfig.setMobOcclusionEnabled(v);case 6->VisibilityConfig.setInventoryStaticLayerCacheEnabled(v);default->ParticleCullingConfig.setEnabled(v);}}
+ private boolean getValue(int i){return switch(i){case 0->VisibilityConfig.isLeafCullingEnabled();case 1->VisibilityConfig.isSixFaceBlockCheckEnabled();case 2->VisibilityConfig.isBlockEntityCullingEnabled();case 3->VisibilityConfig.isMobOcclusionEnabled();case 6->VisibilityConfig.isInventoryStaticLayerCacheEnabled();default->ParticleCullingConfig.isEnabled();};}
+ private void setValue(int i,boolean v){switch(i){case 0->VisibilityConfig.setLeafCullingEnabled(v);case 1->VisibilityConfig.setSixFaceBlockCheckEnabled(v);case 2->VisibilityConfig.setBlockEntityCullingEnabled(v);case 3->VisibilityConfig.setMobOcclusionEnabled(v);case 6->VisibilityConfig.setInventoryStaticLayerCacheEnabled(v);default->ParticleCullingConfig.setEnabled(v);}}
  private Component lithiumLabel(){
   boolean enabled=LithiumToggle.isEnabled();
   if(lithiumLabel==null||lithiumLabelState!=enabled){lithiumLabel=Component.literal("Entity Optimizations: "+(enabled?"ON":"OFF"));lithiumLabelState=enabled;}
@@ -74,8 +74,8 @@ public final class CoveredBlocksScreen extends Screen {
  private Component label(int i){
   boolean value=getValue(i);
   if(cachedLabels[i]==null||cachedLabelStates[i]!=value){
-   String k=switch(i){case 0->"options.pingmod.sectionRenderCache";case 1->"options.pingmod.sixFaceBlockCheck";case 2->"options.pingmod.blockEntityCulling";case 3->"options.pingmod.mobOcclusion";case 6->"options.pingmod.inventoryStaticLayerCache";default->"options.pingmod.particleCulling";};
-   cachedLabels[i]=Component.translatable(k+(value?".on":".off"));
+   String k=switch(i){case 0->"options.pingmod.leafCulling";case 1->"options.pingmod.sixFaceBlockCheck";case 2->"options.pingmod.blockEntityCulling";case 3->"options.pingmod.mobOcclusion";case 6->"options.pingmod.inventoryStaticLayerCache";default->"options.pingmod.particleCulling";};
+   cachedLabels[i]=i==0?Component.literal("Leaf Culling: "+(value?"ON":"OFF")):Component.translatable(k+(value?".on":".off"));
    cachedLabelStates[i]=value;
   }
   return cachedLabels[i];
