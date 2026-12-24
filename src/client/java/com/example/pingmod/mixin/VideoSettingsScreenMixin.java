@@ -55,7 +55,12 @@ abstract class VideoSettingsScreenMixin {
         );
 
         list.addSmall(List.of(new StringWidget(310, 20, Component.literal("Ping Mod"), Minecraft.getInstance().font)));
-        list.addSmall(sixFaceOption);
+        OptionInstance<Boolean> leafOption = OptionInstance.createBoolean(
+            "Leaf Culling",
+            VisibilityConfig.isLeafCullingEnabled(),
+            VisibilityConfig::setLeafCullingEnabled
+        );
+        list.addSmall(sixFaceOption, leafOption);
         list.addSmall(blockEntityOption, mobOption);
         list.addSmall(particleOption);
     }
