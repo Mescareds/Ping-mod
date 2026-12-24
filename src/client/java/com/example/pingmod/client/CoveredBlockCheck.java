@@ -25,7 +25,7 @@ public final class CoveredBlockCheck {
             cache = new CompileCache();
             COMPILE_CACHE.set(cache);
         }
-        cache.begin(region, sectionPos, sixFaceEnabled);
+        cache.begin(region, sectionPos);
     }
 
     public static void endCompile() {
@@ -40,7 +40,7 @@ public final class CoveredBlockCheck {
         if (cache == null) {
             return region.getBlockState(pos);
         }
-        if (cache.active && cache.sixFaceEnabled) {
+        if (cache.active) {
             cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
             cache.hasCurrentPos = true;
             cache.visibilityCheckDone = false;
@@ -52,7 +52,7 @@ public final class CoveredBlockCheck {
 
     public static boolean isCurrentBlockCovered() {
         CompileCache cache = COMPILE_CACHE.get();
-        if (cache == null || !cache.active || !cache.sixFaceEnabled
+        if (cache == null || !cache.active
                 || !cache.hasCurrentPos || cache.region == null) {
             return false;
         }
@@ -110,7 +110,7 @@ public final class CoveredBlockCheck {
     }
 
     private static boolean isNeighborSolidRender(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        if (cache != null && cache.active && cache.sixFaceEnabled && cache.region == level) {
+        if (cache != null && cache.active && cache.region == level) {
             int index = cache.indexOrMinusOne(pos);
             if (index >= 0) {
                 byte cached = cache.solidRender[index];
@@ -132,27 +132,20 @@ public final class CoveredBlockCheck {
         private int minY;
         private int minZ;
         private boolean active;
-        private boolean sixFaceEnabled;
         private final BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos();
         private boolean hasCurrentPos;
         private boolean visibilityCheckDone;
         private boolean currentBlockFullyOccluded;
 
-        private void begin(RenderSectionRegion region, SectionPos sectionPos,
-                           boolean sixFaceEnabled) {
+        private void begin(RenderSectionRegion region, SectionPos sectionPos) {
             this.region = region;
-            this.active = sixFaceEnabled;
-            this.sixFaceEnabled = sixFaceEnabled;
+            this.active = true;
             this.hasCurrentPos = false;
             this.visibilityCheckDone = false;
-            if (sixFaceEnabled) {
-                if (this.solidRender == null) {
-                    this.solidRender = new byte[4096];
-                } else {
-                    java.util.Arrays.fill(this.solidRender, (byte) 0);
-                }
+            if (this.solidRender == null) {
+                this.solidRender = new byte[4096];
             } else {
-                this.solidRender = null;
+                java.util.Arrays.fill(this.solidRender, (byte) 0);
             }
 
             BlockPos origin = sectionPos.origin();
@@ -164,7 +157,6 @@ public final class CoveredBlockCheck {
 
         private void end() {
             this.active = false;
-            this.sixFaceEnabled = false;
             this.hasCurrentPos = false;
             this.region = null;
         }
