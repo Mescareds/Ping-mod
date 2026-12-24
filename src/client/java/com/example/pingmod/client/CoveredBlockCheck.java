@@ -17,7 +17,7 @@ public final class CoveredBlockCheck {
     public static void beginCompile(RenderSectionRegion region, SectionPos sectionPos,
                                     boolean sectionCacheEnabled, boolean sixFaceEnabled) {
         CompileCache cache = COMPILE_CACHE.get();
-        if (!sectionCacheEnabled && !sixFaceEnabled) {
+        if (!sixFaceEnabled) {
             COMPILE_CACHE.remove();
             return;
         }
@@ -25,7 +25,7 @@ public final class CoveredBlockCheck {
             cache = new CompileCache();
             COMPILE_CACHE.set(cache);
         }
-        cache.begin(region, sectionPos, sectionCacheEnabled, sixFaceEnabled);
+        cache.begin(region, sectionPos, sixFaceEnabled);
     }
 
     public static void endCompile() {
@@ -46,19 +46,6 @@ public final class CoveredBlockCheck {
             cache.visibilityCheckDone = false;
         }
 
-        if (cache.active && cache.stateCacheEnabled && cache.region == region) {
-            int index = cache.indexOrMinusOne(pos);
-            if (index >= 0) {
-                if (cache.generations[index] == cache.generation) {
-                    return cache.states[index];
-                }
-
-                BlockState state = region.getBlockState(pos);
-                cache.states[index] = state;
-                cache.generations[index] = cache.generation;
-                return state;
-            }
-        }
 
         return region.getBlockState(pos);
     }
@@ -130,19 +117,7 @@ public final class CoveredBlockCheck {
                 if (cached != 0) {
                     return cached == 2;
                 }
-                BlockState state;
-                if (cache.stateCacheEnabled) {
-                    if (cache.generations[index] == cache.generation) {
-                        state = cache.states[index];
-                    } else {
-                        state = level.getBlockState(pos);
-                        cache.states[index] = state;
-                        cache.generations[index] = cache.generation;
-                    }
-                } else {
-                    state = level.getBlockState(pos);
-                }
-                boolean solid = state.isSolidRender();
+                boolean solid = level.getBlockState(pos).isSolidRender();
                 cache.solidRender[index] = (byte) (solid ? 2 : 1);
                 return solid;
             }
@@ -151,16 +126,12 @@ public final class CoveredBlockCheck {
     }
 
     private static final class CompileCache {
-        private BlockState[] states;
-        private int[] generations;
         private byte[] solidRender;
         private RenderSectionRegion region;
         private int minX;
         private int minY;
         private int minZ;
-        private int generation;
         private boolean active;
-        private boolean stateCacheEnabled;
         private boolean sixFaceEnabled;
         private final BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos();
         private boolean hasCurrentPos;
@@ -168,25 +139,12 @@ public final class CoveredBlockCheck {
         private boolean currentBlockFullyOccluded;
 
         private void begin(RenderSectionRegion region, SectionPos sectionPos,
-                           boolean stateCacheEnabled, boolean sixFaceEnabled) {
+                           boolean sixFaceEnabled) {
             this.region = region;
-            this.active = stateCacheEnabled || sixFaceEnabled;
-            this.stateCacheEnabled = stateCacheEnabled;
+            this.active = sixFaceEnabled;
             this.sixFaceEnabled = sixFaceEnabled;
             this.hasCurrentPos = false;
             this.visibilityCheckDone = false;
-            if (stateCacheEnabled) {
-                if (this.states == null) {
-                    this.states = new BlockState[4096];
-                    this.generations = new int[4096];
-                    this.generation = 0;
-                }
-            } else {
-                this.states = null;
-                this.generations = null;
-                this.generation = 0;
-            }
-
             if (sixFaceEnabled) {
                 if (this.solidRender == null) {
                     this.solidRender = new byte[4096];
@@ -201,15 +159,11 @@ public final class CoveredBlockCheck {
             this.minX = origin.getX();
             this.minY = origin.getY();
             this.minZ = origin.getZ();
-            if (stateCacheEnabled && ++this.generation == 0) {
-                java.util.Arrays.fill(this.generations, 0);
-                this.generation = 1;
-            }
+
         }
 
         private void end() {
             this.active = false;
-            this.stateCacheEnabled = false;
             this.sixFaceEnabled = false;
             this.hasCurrentPos = false;
             this.region = null;
