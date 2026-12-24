@@ -32,8 +32,17 @@ abstract class SectionCompilerMixin {
         CallbackInfoReturnable<SectionCompiler.Results> cir
     ) {
         if (VisibilityConfig.areCompileOptimizationsEnabled()) {
-            CoveredBlockCheck.beginCompile(region, sectionPos,
-                VisibilityConfig.isSectionRenderCacheEnabled(), VisibilityConfig.isSixFaceBlockCheckEnabled());
+            try {
+                CoveredBlockCheck.beginCompile(region, sectionPos,
+                    VisibilityConfig.isSectionRenderCacheEnabled(), VisibilityConfig.isSixFaceBlockCheckEnabled());
+            } catch (RuntimeException exception) {
+                CoveredBlockCheck.endCompile();
+                if (WARNED_ABOUT_VISIBILITY_FAILURE.compareAndSet(false, true)) {
+                    PingMod.LOGGER.warn("Covered-block cache initialization failed; using normal rendering.", exception);
+                }
+            }
+        } else {
+            CoveredBlockCheck.endCompile();
         }
     }
 
@@ -67,6 +76,7 @@ abstract class SectionCompilerMixin {
                 return RenderShape.INVISIBLE;
             }
         } catch (RuntimeException exception) {
+            CoveredBlockCheck.endCompile();
             if (WARNED_ABOUT_VISIBILITY_FAILURE.compareAndSet(false, true)) {
                 PingMod.LOGGER.warn("Covered-block check failed; rendering blocks normally as a fallback.", exception);
             }
