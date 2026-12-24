@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 public final class MobOcclusionCheck {
     private static final double[] EDGE_SAMPLE_POINTS = {0.15, 0.85};
     // Bound retained entity references in worlds with heavy entity churn.
-    private static final int MAX_CACHE_ENTRIES = 2048;
+    private static final int MAX_CACHE_ENTRIES = 1024;
     private static final long CACHE_PRUNE_INTERVAL_TICKS = 20;
     private static final long CACHE_ENTRY_MAX_IDLE_TICKS = 100;
     private static final Map<Entity, CachedResult> OCCLUSION_CACHE = new IdentityHashMap<>();
