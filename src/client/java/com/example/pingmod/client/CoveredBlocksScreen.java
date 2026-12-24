@@ -3,7 +3,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.example.pingmod.client.MemoryConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
@@ -59,14 +58,19 @@ public final class CoveredBlocksScreen extends Screen {
   blockButton=header(b->blockOpen=!blockOpen); particleButton=header(b->particlesOpen=!particlesOpen); modsButton=header(b->modsOpen=!modsOpen);
   addRenderableWidget(blockButton);addRenderableWidget(particleButton);addRenderableWidget(modsButton);
   controls.clear();
-  for(int i=0;i<7;i++){final int n=i;Button b=Button.builder(Component.empty(),v->{selected=n;if(n<5 || n==6){setValue(n,!getValue(n));v.setMessage(label(n));}else if(n==5){LithiumToggle.toggle();v.setMessage(Component.literal("Entity Optimizations: "+(LithiumToggle.isEnabled()?"ON":"OFF")));}}).bounds(x+18,y+90,contentW,row).build();b.setAlpha(0);b.active=false;controls.add(b);addRenderableWidget(b);}
-  doneButton=Button.builder(Component.translatable("gui.done"),b->Minecraft.getInstance().gui.setScreen(parent)).bounds(x+18,doneY,contentW,row).build();doneButton.setAlpha(0);addRenderableWidget(doneButton);
+  for(int i=0;i<7;i++){final int n=i;Button b=Button.builder(Component.empty(),v->{selected=n;if(n<5 || n==6){setValue(n,!getValue(n));v.setMessage(label(n));}else if(n==5){LithiumToggle.toggle();v.setMessage(lithiumLabel());}}).bounds(x+18,y+90,contentW,row).build();b.setAlpha(0);b.active=false;controls.add(b);addRenderableWidget(b);}
+  doneButton=Button.builder(DONE_LABEL,b->Minecraft.getInstance().gui.setScreen(parent)).bounds(x+18,doneY,contentW,row).build();doneButton.setAlpha(0);addRenderableWidget(doneButton);
  }
  private Button header(Button.OnPress action){Button b=Button.builder(Component.empty(),action).bounds(x+18,y+45,contentW,row+7).build();b.setAlpha(0);return b;}
  @Override public void tick(){super.tick();blockAnim=step(blockAnim,blockOpen);particleAnim=step(particleAnim,particlesOpen);modsAnim=step(modsAnim,modsOpen);}
  private static float step(float v,boolean open){float d=(open?1:0)-v;return Math.abs(d)<.018f?(open?1:0):v+d*.30f;}
  private boolean getValue(int i){return switch(i){case 0->VisibilityConfig.isSectionRenderCacheEnabled();case 1->VisibilityConfig.isSixFaceBlockCheckEnabled();case 2->VisibilityConfig.isBlockEntityCullingEnabled();case 3->VisibilityConfig.isMobOcclusionEnabled();case 6->VisibilityConfig.isInventoryStaticLayerCacheEnabled();default->ParticleCullingConfig.isEnabled();};}
  private void setValue(int i,boolean v){switch(i){case 0->VisibilityConfig.setSectionRenderCacheEnabled(v);case 1->VisibilityConfig.setSixFaceBlockCheckEnabled(v);case 2->VisibilityConfig.setBlockEntityCullingEnabled(v);case 3->VisibilityConfig.setMobOcclusionEnabled(v);case 6->VisibilityConfig.setInventoryStaticLayerCacheEnabled(v);default->ParticleCullingConfig.setEnabled(v);}}
+ private Component lithiumLabel(){
+  boolean enabled=LithiumToggle.isEnabled();
+  if(lithiumLabel==null||lithiumLabelState!=enabled){lithiumLabel=Component.literal("Entity Optimizations: "+(enabled?"ON":"OFF"));lithiumLabelState=enabled;}
+  return lithiumLabel;
+ }
  private Component label(int i){
   boolean value=getValue(i);
   if(cachedLabels[i]==null||cachedLabelStates[i]!=value){
@@ -99,7 +103,7 @@ public final class CoveredBlocksScreen extends Screen {
   drawHeader(g,"MODS",bx,myy-sy,bw,headH,modsAnim,mx,my);
   for(int i=0;i<4;i++)drawSetting(g,bx,yy[i]-sy,bw,row,i,blockAnim,mx,my);
   drawSetting(g,bx,yy[4]-sy,bw,row,4,particleAnim,mx,my);
-  int lithiumDrawY=myy-sy+headH+gap;boolean lithiumEnabled=LithiumToggle.isEnabled();if(lithiumLabel==null||lithiumLabelState!=lithiumEnabled){lithiumLabel=Component.literal("Entity Optimizations: "+(lithiumEnabled?"ON":"OFF"));lithiumLabelState=lithiumEnabled;}rounded(g,bx,lithiumDrawY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,lithiumLabel,bx+bw/2,lithiumDrawY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
+  int lithiumDrawY=myy-sy+headH+gap;if(modsAnim>.01f&&lithiumDrawY+row>viewportTop&&lithiumDrawY<viewportBottom){rounded(g,bx,lithiumDrawY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,lithiumLabel(),bx+bw/2,lithiumDrawY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));}
   drawSetting(g,bx,myy-sy+headH+gap+row+gap,bw,row,6,modsAnim,mx,my);
   if(modsAnim>.01f){
    int memoryY=myy-sy+headH+gap+2*(row+gap);
@@ -113,7 +117,7 @@ public final class CoveredBlocksScreen extends Screen {
    int trackLeft=bx+22,trackRight=bx+bw-22,trackY=sliderY+row-6;
    g.fill(trackLeft,trackY-1,trackRight,trackY+1,alpha(0xFF777777,modsAnim));
    int maxGb=MemoryConfig.getRecommendedMaximumGb();
-   int knobX=trackLeft+(trackRight-trackLeft)*(MemoryConfig.getTargetGb()-2)/Math.max(1,maxGb-2);
+   int knobX=trackLeft+(trackRight-trackLeft)*(target-2)/Math.max(1,maxGb-2);
    rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));
    int adaptiveY=myy-sy+headH+gap+4*(row+gap);
    rounded(g,bx,adaptiveY,bw,row,alpha(0xFF303030,modsAnim));
