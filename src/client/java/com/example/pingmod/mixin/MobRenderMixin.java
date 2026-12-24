@@ -40,6 +40,7 @@ abstract class MobRenderMixin {
                 cir.setReturnValue(false);
             }
         } catch (RuntimeException exception) {
+            MobOcclusionCheck.clearCache();
             if (WARNED_ABOUT_MOB_VISIBILITY_FAILURE.compareAndSet(false, true)) {
                 PingMod.LOGGER.warn("Mob occlusion check failed; rendering mobs normally as a fallback.", exception);
             }
