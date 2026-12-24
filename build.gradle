@@ -45,8 +45,6 @@ dependencies {
     include "maven.modrinth:9s6osm5g:x10ElkQ0"
     implementation "maven.modrinth:gvQqBUqZ:Lal8mJGR"
     include "maven.modrinth:gvQqBUqZ:Lal8mJGR"
-    implementation "maven.modrinth:uXXizFIs:d5ddUdiB"
-    include "maven.modrinth:uXXizFIs:d5ddUdiB"
     clientCompileOnly "net.caffeinemc:sodium-fabric-api:0.9.4-beta.2+mc26.3"
 }
 
