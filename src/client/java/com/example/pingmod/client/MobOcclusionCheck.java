@@ -91,6 +91,9 @@ public final class MobOcclusionCheck {
             return cached.fullyOccluded;
         }
 
+        // Do not spend the tick budget repeatedly on the same moving mob or camera.
+        if (cached != null && cached.checkedGameTime == cachedGameTime) return false;
+
         // Fail open when the shared tick budget is exhausted.
         // Never hide a mob using a result from an old camera position.
         if (checksThisTick >= MAX_CHECKS_PER_TICK
