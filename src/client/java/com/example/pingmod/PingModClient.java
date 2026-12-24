@@ -8,6 +8,7 @@ import com.example.pingmod.client.ParticleCullingConfig;
 import com.example.pingmod.client.VisibilityConfig;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
@@ -27,7 +28,9 @@ public class PingModClient implements ClientModInitializer {
         ParticleCullingConfig.load(client);
         MemoryConfig.load(client);
 
+        ClientLifecycleEvents.CLIENT_STOPPING.register(instance -> VisibilityConfig.flushPendingSliderSave(true));
         ClientTickEvents.END_CLIENT_TICK.register(clientInstance -> {
+            VisibilityConfig.flushPendingSliderSave(false);
             boolean hasPlayer = clientInstance.player != null;
             boolean spectator = hasPlayer && clientInstance.player.isSpectator();
             VisibilityConfig.updateRenderContext(hasPlayer, spectator);
@@ -53,6 +56,7 @@ public class PingModClient implements ClientModInitializer {
         });
 
         ScreenEvents.AFTER_INIT.register((clientInstance, screen, scaledWidth, scaledHeight) -> {
+            ScreenEvents.remove(screen).register(removed -> VisibilityConfig.flushPendingSliderSave(true));
             if (!(screen instanceof TitleScreen)) {
                 return;
             }
