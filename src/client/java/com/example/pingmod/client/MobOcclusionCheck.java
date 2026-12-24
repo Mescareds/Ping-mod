@@ -83,7 +83,9 @@ public final class MobOcclusionCheck {
         CachedResult cached = OCCLUSION_CACHE.get(entity);
         // Stale visible results can only cause extra rendering, never hide a mob.
         if (cached != null && (cached.fullyOccluded
-                ? cached.checkedGameTime == cachedGameTime && cached.matchesCamera(cameraX, cameraY, cameraZ)
+                ? cached.checkedGameTime == cachedGameTime
+                    && cached.matchesCamera(cameraX, cameraY, cameraZ)
+                    && cached.matchesBounds(mob.getBoundingBox())
                 : cachedGameTime - cached.checkedGameTime < VISIBLE_CACHE_TICKS)) {
             cached.lastAccessGameTime = cachedGameTime;
             return cached.fullyOccluded;
@@ -96,17 +98,17 @@ public final class MobOcclusionCheck {
             return false;
         }
         checksThisTick++;
-        boolean fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ));
+        AABB bounds = mob.getBoundingBox();
+        boolean fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
         if (cached == null) {
             cached = new CachedResult();
             OCCLUSION_CACHE.put(entity, cached);
         }
-        cached.update(cachedGameTime, fullyOccluded, cameraX, cameraY, cameraZ);
+        cached.update(cachedGameTime, fullyOccluded, cameraX, cameraY, cameraZ, bounds);
         return fullyOccluded;
     }
 
-    private static boolean checkFullyOccluded(Mob mob, Level level, Vec3 camera) {
-        AABB bounds = mob.getBoundingBox();
+    private static boolean checkFullyOccluded(Mob mob, Level level, Vec3 camera, AABB bounds) {
         if (bounds.contains(camera)) return false;
 
         double centerX = (bounds.minX + bounds.maxX) * 0.5;
@@ -177,14 +179,20 @@ public final class MobOcclusionCheck {
         private boolean fullyOccluded;
 
         private double cameraX, cameraY, cameraZ;
+        private AABB hiddenBounds;
 
-        private void update(long gameTime, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ) {
+        private void update(long gameTime, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ, AABB bounds) {
             this.lastAccessGameTime = gameTime;
             this.checkedGameTime = gameTime;
             this.fullyOccluded = fullyOccluded;
+            this.hiddenBounds = fullyOccluded ? bounds : null;
             this.cameraX = cameraX;
             this.cameraY = cameraY;
             this.cameraZ = cameraZ;
+        }
+
+        private boolean matchesBounds(AABB bounds) {
+            return hiddenBounds == bounds || bounds.equals(hiddenBounds);
         }
 
         private boolean matchesCamera(double x, double y, double z) {
