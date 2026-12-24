@@ -14,20 +14,18 @@ import net.minecraft.client.Minecraft;
 
 public final class VisibilityConfig {
     private static final String LEGACY_KEY = "hide-covered-blocks";
-    private static final String SECTION_CACHE_KEY = "section-render-cache";
     private static final String SIX_FACE_KEY = "six-face-block-check";
     private static final String BLOCK_ENTITY_KEY = "block-entity-culling";
     private static final String MOB_KEY = "mob-occlusion";
     private static final String INVENTORY_CACHE_KEY = "inventory-static-layer-cache";
 
-    private static volatile boolean sectionRenderCacheEnabled = false;
     private static volatile boolean sixFaceBlockCheckEnabled = false;
     private static volatile boolean blockEntityCullingEnabled = false;
     private static volatile boolean mobOcclusionEnabled = false;
     // Experimental static inventory layer caching is opt-in and defaults to OFF.
     private static volatile boolean inventoryStaticLayerCacheEnabled = false;
     // One cheap hot-path flag avoids ThreadLocal/cache work for every compiled block
-    // when both compile-time optimizations are disabled.
+    // when six-face checking is disabled.
     private static volatile boolean compileOptimizationsEnabled = false;
     private static volatile boolean leafCullingEnabled = false;
     private static volatile int leafCullingDistance = 16;
@@ -74,7 +72,7 @@ public final class VisibilityConfig {
                 leafCullingDistance = 16;
             }
             boolean legacy = Boolean.parseBoolean(properties.getProperty(LEGACY_KEY, "false"));
-            sectionRenderCacheEnabled = false;
+
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
             blockEntityCullingEnabled = Boolean.parseBoolean(properties.getProperty(BLOCK_ENTITY_KEY, Boolean.toString(legacy)));
             mobOcclusionEnabled = Boolean.parseBoolean(properties.getProperty(MOB_KEY, "false"));
@@ -88,7 +86,7 @@ public final class VisibilityConfig {
     }
 
     private static void applyLegacyDefault(boolean value) {
-        sectionRenderCacheEnabled = false;
+
         // Vanilla already performs per-face occlusion while building chunk meshes.
         // Keep the extra whole-block six-neighbor shortcut opt-in for fresh configs.
         sixFaceBlockCheckEnabled = false;
@@ -102,7 +100,7 @@ public final class VisibilityConfig {
     }
 
     public static boolean areCompileOptimizationsEnabled() { return compileOptimizationsEnabled; }
-    public static boolean isSectionRenderCacheEnabled() { return sectionRenderCacheEnabled; }
+    public static boolean isSectionRenderCacheEnabled() { return false; }
     public static boolean isSixFaceBlockCheckEnabled() { return sixFaceBlockCheckEnabled; }
     public static boolean isBlockEntityCullingEnabled() { return blockEntityCullingEnabled; }
     public static boolean isMobOcclusionEnabled() { return mobOcclusionEnabled; }
@@ -201,7 +199,6 @@ public final class VisibilityConfig {
         properties.setProperty("motion-blur-strength", Integer.toString(motionBlurStrength));
         properties.setProperty("leaf-culling-distance", Integer.toString(leafCullingDistance));
         properties.setProperty("leaf-culling", Boolean.toString(leafCullingEnabled));
-        properties.setProperty(SECTION_CACHE_KEY, Boolean.toString(sectionRenderCacheEnabled));
         properties.setProperty(SIX_FACE_KEY, Boolean.toString(sixFaceBlockCheckEnabled));
         properties.setProperty(BLOCK_ENTITY_KEY, Boolean.toString(blockEntityCullingEnabled));
         properties.setProperty(MOB_KEY, Boolean.toString(mobOcclusionEnabled));
