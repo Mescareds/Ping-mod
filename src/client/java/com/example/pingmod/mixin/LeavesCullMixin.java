@@ -40,7 +40,7 @@ abstract class LeavesCullMixin {
             return;
         }
 
-        if (state.is(BlockTags.LEAVES) && neighborState.is(BlockTags.LEAVES)) {
+        if (state.is(BlockTags.LEAVES) && (state == neighborState || neighborState.is(BlockTags.LEAVES))) {
             cir.setReturnValue(true);
         }
     }
