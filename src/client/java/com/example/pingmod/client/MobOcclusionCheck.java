@@ -65,20 +65,19 @@ public final class MobOcclusionCheck {
         if (cachedGameTime != gameTime) checksThisTick = 0;
         cachedGameTime = gameTime;
 
-        if (lastPruneGameTime == Long.MIN_VALUE || gameTime - lastPruneGameTime >= CACHE_PRUNE_INTERVAL_TICKS) {
-            if (!OCCLUSION_CACHE.isEmpty()) {
-                OCCLUSION_CACHE.entrySet().removeIf(entry -> {
-                    CachedResult result = entry.getValue();
-                    if (entry.getKey().isRemoved()
-                            || gameTime - result.lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS) {
-                        return true;
-                    }
-                    if (result.checkedGameTime != gameTime) result.hiddenBounds = null;
-                    return false;
-                });
-            }
-            lastPruneGameTime = gameTime;
+        if (lastPruneGameTime != Long.MIN_VALUE && gameTime - lastPruneGameTime < CACHE_PRUNE_INTERVAL_TICKS) return;
+        if (!OCCLUSION_CACHE.isEmpty()) {
+            OCCLUSION_CACHE.entrySet().removeIf(entry -> {
+                CachedResult result = entry.getValue();
+                if (entry.getKey().isRemoved()
+                        || gameTime - result.lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS) {
+                    return true;
+                }
+                if (result.checkedGameTime != gameTime) result.hiddenBounds = null;
+                return false;
+            });
         }
+        lastPruneGameTime = gameTime;
     }
 
     public static boolean isFullyOccluded(Entity entity, double cameraX, double cameraY, double cameraZ) {
