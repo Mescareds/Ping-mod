@@ -83,7 +83,7 @@ public final class MobOcclusionCheck {
 
     public static boolean isFullyOccluded(Entity entity, double cameraX, double cameraY, double cameraZ) {
         Level level = cachedLevel;
-        if (!(entity instanceof Mob mob) || level == null || mob.level() != level) return false;
+        if (!(entity instanceof Mob mob) || level == null || mob.level() != level || mob.isRemoved()) return false;
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
         if (cached != null) {
