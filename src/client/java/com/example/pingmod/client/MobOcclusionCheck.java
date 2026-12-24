@@ -74,9 +74,11 @@ public final class MobOcclusionCheck {
         playerAvailable = true;
 
         if (lastPruneGameTime == Long.MIN_VALUE || gameTime - lastPruneGameTime >= CACHE_PRUNE_INTERVAL_TICKS) {
-            OCCLUSION_CACHE.entrySet().removeIf(entry ->
-                entry.getKey().isRemoved()
-                    || gameTime - entry.getValue().lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
+            if (!OCCLUSION_CACHE.isEmpty()) {
+                OCCLUSION_CACHE.entrySet().removeIf(entry ->
+                    entry.getKey().isRemoved()
+                        || gameTime - entry.getValue().lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
+            }
             lastPruneGameTime = gameTime;
         }
     }
@@ -100,13 +102,10 @@ public final class MobOcclusionCheck {
             return cached.fullyOccluded;
         }
 
-        if (cached == null && OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES) {
-            return false;
-        }
-
         // Fail open when the shared tick budget is exhausted.
         // Never hide a mob using a result from an old camera position.
-        if (checksThisTick >= MAX_CHECKS_PER_TICK) {
+        if (checksThisTick >= MAX_CHECKS_PER_TICK
+                || (cached == null && OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES)) {
             return false;
         }
         checksThisTick++;
