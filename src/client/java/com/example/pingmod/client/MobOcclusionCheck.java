@@ -114,7 +114,11 @@ public final class MobOcclusionCheck {
         }
         AABB bounds = mob.getBoundingBox();
         boolean fullyOccluded = false;
-        if (!bounds.contains(cameraX, cameraY, cameraZ)) {
+        // Tiny bounds cannot safely use the fixed inward face offset.
+        if (bounds.maxX - bounds.minX > 0.002
+                && bounds.maxY - bounds.minY > 0.002
+                && bounds.maxZ - bounds.minZ > 0.002
+                && !bounds.contains(cameraX, cameraY, cameraZ)) {
             checksThisTick++;
             fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
         }
