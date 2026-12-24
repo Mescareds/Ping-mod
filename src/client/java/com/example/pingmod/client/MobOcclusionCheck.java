@@ -127,10 +127,11 @@ public final class MobOcclusionCheck {
             double x = dx < 0 ? bounds.minX + 0.001 : bounds.maxX - 0.001;
             if (!isRayBlocked(level, mob, camera, new Vec3(x, centerY, centerZ))) return false;
             for (double ySample : EDGE_SAMPLE_POINTS) {
+                double yTarget = lerp(bounds.minY, bounds.maxY, ySample);
                 for (double zSample : EDGE_SAMPLE_POINTS) {
                     if (!isRayBlocked(level, mob, camera, new Vec3(
                         x,
-                        lerp(bounds.minY, bounds.maxY, ySample),
+                        yTarget,
                         lerp(bounds.minZ, bounds.maxZ, zSample)))) return false;
                 }
             }
@@ -138,9 +139,10 @@ public final class MobOcclusionCheck {
             double y = dy < 0 ? bounds.minY + 0.001 : bounds.maxY - 0.001;
             if (!isRayBlocked(level, mob, camera, new Vec3(centerX, y, centerZ))) return false;
             for (double xSample : EDGE_SAMPLE_POINTS) {
+                double xTarget = lerp(bounds.minX, bounds.maxX, xSample);
                 for (double zSample : EDGE_SAMPLE_POINTS) {
                     if (!isRayBlocked(level, mob, camera, new Vec3(
-                        lerp(bounds.minX, bounds.maxX, xSample), y,
+                        xTarget, y,
                         lerp(bounds.minZ, bounds.maxZ, zSample)))) return false;
                 }
             }
@@ -148,9 +150,10 @@ public final class MobOcclusionCheck {
             double z = dz < 0 ? bounds.minZ + 0.001 : bounds.maxZ - 0.001;
             if (!isRayBlocked(level, mob, camera, new Vec3(centerX, centerY, z))) return false;
             for (double xSample : EDGE_SAMPLE_POINTS) {
+                double xTarget = lerp(bounds.minX, bounds.maxX, xSample);
                 for (double ySample : EDGE_SAMPLE_POINTS) {
                     if (!isRayBlocked(level, mob, camera, new Vec3(
-                        lerp(bounds.minX, bounds.maxX, xSample),
+                        xTarget,
                         lerp(bounds.minY, bounds.maxY, ySample),
                         z))) return false;
                 }
