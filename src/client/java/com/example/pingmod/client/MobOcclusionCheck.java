@@ -108,10 +108,12 @@ public final class MobOcclusionCheck {
                 || (cached == null && OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES)) {
             return false;
         }
-        checksThisTick++;
         AABB bounds = mob.getBoundingBox();
-        boolean fullyOccluded = !bounds.contains(cameraX, cameraY, cameraZ)
-            && checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
+        boolean fullyOccluded = false;
+        if (!bounds.contains(cameraX, cameraY, cameraZ)) {
+            checksThisTick++;
+            fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
+        }
         if (cached == null) {
             cached = new CachedResult();
             OCCLUSION_CACHE.put(entity, cached);
