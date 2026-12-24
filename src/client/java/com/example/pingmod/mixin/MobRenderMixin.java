@@ -1,7 +1,5 @@
 package com.example.pingmod.mixin;
 
-import java.util.concurrent.atomic.AtomicBoolean;
-
 import com.example.pingmod.PingMod;
 import com.example.pingmod.client.MobOcclusionCheck;
 import com.example.pingmod.client.VisibilityConfig;
@@ -15,8 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(EntityRenderDispatcher.class)
 abstract class MobRenderMixin {
-    private static final AtomicBoolean WARNED_ABOUT_MOB_VISIBILITY_FAILURE = new AtomicBoolean();
-
     @Inject(
         method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDDF)Z",
         at = @At("RETURN"),
@@ -31,7 +27,7 @@ abstract class MobRenderMixin {
         float partialTicks,
         CallbackInfoReturnable<Boolean> cir
     ) {
-        if (!cir.getReturnValue() || !VisibilityConfig.shouldFilterCoveredMobs() || WARNED_ABOUT_MOB_VISIBILITY_FAILURE.get()) {
+        if (!cir.getReturnValue() || !VisibilityConfig.shouldFilterCoveredMobs() || MobOcclusionCheck.hasFailed()) {
             return;
         }
 
@@ -40,8 +36,7 @@ abstract class MobRenderMixin {
                 cir.setReturnValue(false);
             }
         } catch (RuntimeException exception) {
-            if (WARNED_ABOUT_MOB_VISIBILITY_FAILURE.compareAndSet(false, true)) {
-                MobOcclusionCheck.clearCache();
+            if (MobOcclusionCheck.disableAfterFailure()) {
                 PingMod.LOGGER.warn("Mob occlusion check failed; disabling mob occlusion for this session and rendering mobs normally.", exception);
             }
         }
