@@ -18,7 +18,8 @@ public final class MobOcclusionCheck {
     private static final double[] EDGE_SAMPLE_POINTS = {0.05, 0.95};
     // Bound retained entity references in worlds with heavy entity churn.
     private static final int MAX_CACHE_ENTRIES = 1024;
-    private static final long VISIBLE_CACHE_TICKS = 3;
+    // Visible results fail open, so a longer lifetime safely reduces repeat raycasts.
+    private static final long VISIBLE_CACHE_TICKS = 5;
     private static final long CACHE_PRUNE_INTERVAL_TICKS = 20;
     private static final long CACHE_ENTRY_MAX_IDLE_TICKS = 100;
     private static final Map<Entity, CachedResult> OCCLUSION_CACHE = new IdentityHashMap<>();
