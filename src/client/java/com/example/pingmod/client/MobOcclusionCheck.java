@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class MobOcclusionCheck {
     private static final AtomicBoolean FAILED = new AtomicBoolean();
-    private static final double[] EDGE_SAMPLE_POINTS = {0.15, 0.85};
+    private static final double[] EDGE_SAMPLE_POINTS = {0.05, 0.95};
     // Bound retained entity references in worlds with heavy entity churn.
     private static final int MAX_CACHE_ENTRIES = 1024;
     private static final long VISIBLE_CACHE_TICKS = 3;
