@@ -62,6 +62,14 @@ abstract class VideoSettingsScreenMixin {
         );
         list.addSmall(sixFaceOption, leafOption);
         list.addSmall(blockEntityOption, mobOption);
-        list.addSmall(particleOption);
+        OptionInstance<Integer> particleDistance = new OptionInstance<>(
+            "Particle Distance",
+            OptionInstance.noTooltip(),
+            (caption, value) -> Component.literal("Particle Distance: " + value + " chunks"),
+            new OptionInstance.IntRange(1, 128),
+            ParticleCullingConfig.getDistanceChunks(),
+            ParticleCullingConfig::setDistanceChunks
+        );
+        list.addSmall(particleOption, particleDistance);
     }
 }
