@@ -37,19 +37,21 @@ public class PingModClient implements ClientModInitializer {
             // Avoid maintaining visibility caches on every tick when their
             // optional render filters are disabled. Clear only on the transition
             // to OFF so the disabled path stays allocation- and scan-free.
-            if (VisibilityConfig.isMobOcclusionEnabled()) {
+            boolean mobOcclusionEnabled = VisibilityConfig.isMobOcclusionEnabled();
+            if (mobOcclusionEnabled) {
                 MobOcclusionCheck.updateContext(clientInstance);
             } else if (mobOcclusionWasEnabled) {
                 MobOcclusionCheck.clearCache();
             }
-            mobOcclusionWasEnabled = VisibilityConfig.isMobOcclusionEnabled();
+            mobOcclusionWasEnabled = mobOcclusionEnabled;
 
-            if (VisibilityConfig.isBlockEntityCullingEnabled()) {
+            boolean blockEntityCullingEnabled = VisibilityConfig.isBlockEntityCullingEnabled();
+            if (blockEntityCullingEnabled) {
                 BlockEntityOcclusionCheck.updateContext(clientInstance.level);
             } else if (blockEntityCullingWasEnabled) {
                 BlockEntityOcclusionCheck.clearCache();
             }
-            blockEntityCullingWasEnabled = VisibilityConfig.isBlockEntityCullingEnabled();
+            blockEntityCullingWasEnabled = blockEntityCullingEnabled;
 
             ParticleCullingConfig.updatePlayerPosition(clientInstance);
             MemoryConfig.updateAdaptiveRenderDistance(clientInstance);
