@@ -38,6 +38,17 @@ public final class VisibilityConfig {
     private static volatile boolean playerPresent;
     private static volatile boolean spectator;
     private static Path configPath;
+    private static boolean pendingSliderSave;
+    private static long sliderSaveDeadline;
+
+    private static void scheduleSliderSave() {
+        if (!pendingSliderSave) sliderSaveDeadline = System.nanoTime() + 1_000_000_000L;
+        pendingSliderSave = true;
+    }
+
+    public static void flushPendingSliderSave(boolean force) {
+        if (pendingSliderSave && (force || System.nanoTime() - sliderSaveDeadline >= 0)) save();
+    }
 
     private VisibilityConfig() {}
 
@@ -103,8 +114,7 @@ public final class VisibilityConfig {
     public static void setLeafCullingDistance(int value) {
         int distance = clampLeafDistance(value);
         if (leafCullingDistance != distance) {
-            leafCullingDistance = distance;
-            save();
+            leafCullingDistance = distance; scheduleSliderSave();
         }
     }
     public static boolean isLeafCullingEnabled() { return leafCullingEnabled; }
@@ -162,14 +172,14 @@ public final class VisibilityConfig {
     }
     public static void setSmoothCameraStrength(int value) {
         value = clampPercent(value);
-        if (smoothCameraStrength != value) { smoothCameraStrength = value; save(); }
+        if (smoothCameraStrength != value) { smoothCameraStrength = value; scheduleSliderSave(); }
     }
     public static void setMotionBlurEnabled(boolean value) {
         if (motionBlurEnabled != value) { motionBlurEnabled = value; save(); }
     }
     public static void setMotionBlurStrength(int value) {
         value = clampPercent(value);
-        if (motionBlurStrength != value) { motionBlurStrength = value; save(); }
+        if (motionBlurStrength != value) { motionBlurStrength = value; scheduleSliderSave(); }
     }
 
     private static void updateRenderers() {
@@ -207,7 +217,9 @@ public final class VisibilityConfig {
             } catch (AtomicMoveNotSupportedException exception) {
                 Files.move(temporaryPath, configPath, StandardCopyOption.REPLACE_EXISTING);
             }
+            pendingSliderSave = false;
         } catch (IOException exception) {
+            sliderSaveDeadline = System.nanoTime() + 5_000_000_000L;
             PingMod.LOGGER.warn("Could not save Ping Mod settings; the selection remains active for this session.", exception);
             try { Files.deleteIfExists(temporaryPath); } catch (IOException ignored) {}
         }
