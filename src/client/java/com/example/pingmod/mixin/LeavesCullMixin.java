@@ -14,8 +14,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Removes only the shared internal face between adjacent leaf blocks.
  *
  * Vanilla LeavesBlock subclasses can cull against any other vanilla leaf.
- * For modded leaves, both states must be tagged as leaves and use the same
- * block type, avoiding accidental culling between unrelated custom models.
+ * The tagged-leaf fallback is restricted to the same block type.
+ * Different states of custom leaf models may have different geometry,
+ * so only identical states qualify for that fallback.
  */
 @Mixin(BlockBehaviour.class)
 abstract class LeavesCullMixin {
@@ -32,7 +33,7 @@ abstract class LeavesCullMixin {
         var neighborBlock = state == neighborState ? block : neighborState.getBlock();
 
         if (block == neighborBlock) {
-            if (block instanceof LeavesBlock || state.is(BlockTags.LEAVES)) {
+            if (block instanceof LeavesBlock || (state == neighborState && state.is(BlockTags.LEAVES))) {
                 cir.setReturnValue(true);
             }
             return;
