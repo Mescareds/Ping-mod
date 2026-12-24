@@ -30,8 +30,10 @@ abstract class LeavesCullMixin {
         var block = state.getBlock();
         var neighborBlock = neighborState.getBlock();
 
-        if (block instanceof LeavesBlock && neighborBlock instanceof LeavesBlock) {
-            cir.setReturnValue(true);
+        if (block instanceof LeavesBlock) {
+            if (neighborBlock instanceof LeavesBlock) {
+                cir.setReturnValue(true);
+            }
             return;
         }
 
@@ -40,7 +42,7 @@ abstract class LeavesCullMixin {
             return;
         }
 
-        if (state.is(BlockTags.LEAVES) && neighborState.is(BlockTags.LEAVES)) {
+        if (state.is(BlockTags.LEAVES)) {
             cir.setReturnValue(true);
         }
     }
