@@ -2,6 +2,7 @@ package com.example.pingmod.client;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -13,6 +14,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class MobOcclusionCheck {
+    private static final AtomicBoolean FAILED = new AtomicBoolean();
     private static final double[] EDGE_SAMPLE_POINTS = {0.15, 0.85};
     // Bound retained entity references in worlds with heavy entity churn.
     private static final int MAX_CACHE_ENTRIES = 1024;
@@ -29,6 +31,16 @@ public final class MobOcclusionCheck {
     private MobOcclusionCheck() {
     }
 
+    public static boolean hasFailed() {
+        return FAILED.get();
+    }
+
+    public static boolean disableAfterFailure() {
+        if (!FAILED.compareAndSet(false, true)) return false;
+        clearCache();
+        return true;
+    }
+
     public static void clearCache() {
         OCCLUSION_CACHE.clear();
         cachedLevel = null;
@@ -40,8 +52,9 @@ public final class MobOcclusionCheck {
 
     /** Updates shared world/tick context once, outside the per-entity render hot path. */
     public static void updateContext(Minecraft client) {
+        if (hasFailed()) return;
         Level level = client.level;
-        if (client.player == null || level == null) {
+        if (client.player == null || client.player.isSpectator() || level == null) {
             if (playerAvailable || cachedLevel != null) {
                 clearCache();
             }
