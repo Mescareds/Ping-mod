@@ -121,7 +121,7 @@ public final class MobOcclusionCheck {
         if (absX >= absY && absX >= absZ) {
             double x = dx < 0 ? bounds.minX + 0.001 : bounds.maxX - 0.001;
             if (!isRayBlocked(level, mob, camera,
-                new Vec3(x, (bounds.minY + bounds.maxY) * 0.5, (bounds.minZ + bounds.maxZ) * 0.5))) {
+                new Vec3(x, centerY, centerZ))) {
                 return false;
             }
             for (double ySample : EDGE_SAMPLE_POINTS) {
@@ -135,7 +135,7 @@ public final class MobOcclusionCheck {
         } else if (absY >= absZ) {
             double y = dy < 0 ? bounds.minY + 0.001 : bounds.maxY - 0.001;
             if (!isRayBlocked(level, mob, camera,
-                new Vec3((bounds.minX + bounds.maxX) * 0.5, y, (bounds.minZ + bounds.maxZ) * 0.5))) {
+                new Vec3(centerX, y, centerZ))) {
                 return false;
             }
             for (double xSample : EDGE_SAMPLE_POINTS) {
@@ -149,7 +149,7 @@ public final class MobOcclusionCheck {
         } else {
             double z = dz < 0 ? bounds.minZ + 0.001 : bounds.maxZ - 0.001;
             if (!isRayBlocked(level, mob, camera,
-                new Vec3((bounds.minX + bounds.maxX) * 0.5, (bounds.minY + bounds.maxY) * 0.5, z))) {
+                new Vec3(centerX, centerY, z))) {
                 return false;
             }
             for (double xSample : EDGE_SAMPLE_POINTS) {
