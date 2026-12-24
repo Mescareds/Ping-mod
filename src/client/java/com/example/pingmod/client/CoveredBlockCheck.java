@@ -82,6 +82,22 @@ public final class CoveredBlockCheck {
     }
 
     private static boolean checkFullyOccluded(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
+        if (cache != null && cache.active && cache.region == level) {
+            int index = cache.indexOrMinusOne(pos);
+            if (index >= 0) {
+                int x = index & 15;
+                int z = (index >> 4) & 15;
+                int y = index >> 8;
+                if (x > 0 && x < 15 && y > 0 && y < 15 && z > 0 && z < 15) {
+                    return isIndexedNeighborSolid(level, pos, cache, index + 256, 0, 1, 0)
+                        && isIndexedNeighborSolid(level, pos, cache, index + 1, 1, 0, 0)
+                        && isIndexedNeighborSolid(level, pos, cache, index - 1, -1, 0, 0)
+                        && isIndexedNeighborSolid(level, pos, cache, index + 16, 0, 0, 1)
+                        && isIndexedNeighborSolid(level, pos, cache, index - 16, 0, 0, -1)
+                        && isIndexedNeighborSolid(level, pos, cache, index - 256, 0, -1, 0);
+                }
+            }
+        }
         BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
 
         neighbor.setWithOffset(pos, 0, 1, 0);
@@ -107,6 +123,17 @@ public final class CoveredBlockCheck {
         }
         neighbor.setWithOffset(pos, 0, -1, 0);
         return isNeighborSolidRender(level, neighbor, cache);
+    }
+
+    private static boolean isIndexedNeighborSolid(BlockAndTintGetter level, BlockPos pos,
+                                                   CompileCache cache, int index, int dx, int dy, int dz) {
+        byte cached = cache.solidRender[index];
+        if (cached != 0) return cached == 2;
+        BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
+        neighbor.setWithOffset(pos, dx, dy, dz);
+        boolean solid = level.getBlockState(neighbor).isSolidRender();
+        cache.solidRender[index] = (byte) (solid ? 2 : 1);
+        return solid;
     }
 
     private static boolean isNeighborSolidRender(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
