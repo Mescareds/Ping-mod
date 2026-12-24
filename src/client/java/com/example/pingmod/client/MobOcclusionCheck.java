@@ -215,7 +215,7 @@ public final class MobOcclusionCheck {
         }
 
         private boolean matchesBounds(AABB bounds) {
-            return hiddenBounds == bounds || bounds.equals(hiddenBounds);
+            return hiddenBounds != null && (hiddenBounds == bounds || bounds.equals(hiddenBounds));
         }
 
         private boolean matchesCamera(double x, double y, double z) {
