@@ -26,7 +26,6 @@ public final class VisibilityConfig {
     private static volatile boolean inventoryStaticLayerCacheEnabled = false;
     // One cheap hot-path flag avoids ThreadLocal/cache work for every compiled block
     // when six-face checking is disabled.
-    private static volatile boolean compileOptimizationsEnabled = false;
     private static volatile boolean leafCullingEnabled = false;
     private static volatile int leafCullingDistance = 16;
     private static volatile boolean smoothCameraEnabled;
@@ -96,10 +95,9 @@ public final class VisibilityConfig {
     }
 
     private static void updateCompileOptimizationFlag() {
-        compileOptimizationsEnabled = sixFaceBlockCheckEnabled;
     }
 
-    public static boolean areCompileOptimizationsEnabled() { return compileOptimizationsEnabled; }
+    public static boolean areCompileOptimizationsEnabled() { return sixFaceBlockCheckEnabled; }
     public static boolean isSectionRenderCacheEnabled() { return false; }
     public static boolean isSixFaceBlockCheckEnabled() { return sixFaceBlockCheckEnabled; }
     public static boolean isBlockEntityCullingEnabled() { return blockEntityCullingEnabled; }
