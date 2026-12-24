@@ -27,6 +27,10 @@ public final class MobOcclusionCheck {
     private static long lastPruneGameTime = Long.MIN_VALUE;
     private static final int MAX_CHECKS_PER_TICK = 24;
     private static int checksThisTick;
+    private static final long CHECK_BUDGET_NANOS = 500_000L;
+    private static long checkNanosThisTick;
+    private static int adaptiveCheckLimit = MAX_CHECKS_PER_TICK;
+    private static int cooldownTicks;
 
     private MobOcclusionCheck() {
     }
@@ -47,6 +51,9 @@ public final class MobOcclusionCheck {
         cachedGameTime = Long.MIN_VALUE;
         lastPruneGameTime = Long.MIN_VALUE;
         checksThisTick = 0;
+        checkNanosThisTick = 0;
+        adaptiveCheckLimit = MAX_CHECKS_PER_TICK;
+        cooldownTicks = 0;
     }
 
     /** Updates shared world/tick context once, outside the per-entity render hot path. */
@@ -62,7 +69,18 @@ public final class MobOcclusionCheck {
             clearCache();
             cachedLevel = level;
         }
-        if (cachedGameTime != gameTime) checksThisTick = 0;
+        if (cachedGameTime != gameTime) {
+            if (cooldownTicks > 0) {
+                cooldownTicks--;
+            } else if (checkNanosThisTick >= CHECK_BUDGET_NANOS) {
+                adaptiveCheckLimit = Math.max(1, adaptiveCheckLimit / 2);
+                if (adaptiveCheckLimit == 1) cooldownTicks = 4;
+            } else if (checksThisTick > 0) {
+                adaptiveCheckLimit = Math.min(MAX_CHECKS_PER_TICK, adaptiveCheckLimit + 1);
+            }
+            checksThisTick = 0;
+            checkNanosThisTick = 0;
+        }
         cachedGameTime = gameTime;
 
         if (lastPruneGameTime != Long.MIN_VALUE && gameTime - lastPruneGameTime < CACHE_PRUNE_INTERVAL_TICKS) return;
@@ -108,7 +126,8 @@ public final class MobOcclusionCheck {
 
         // Fail open when the shared tick budget is exhausted.
         // Never hide a mob using a result from an old camera position.
-        if (checksThisTick >= MAX_CHECKS_PER_TICK
+        if (cooldownTicks > 0 || checkNanosThisTick >= CHECK_BUDGET_NANOS
+                || checksThisTick >= adaptiveCheckLimit
                 || (cached == null && OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES)) {
             return false;
         }
@@ -120,7 +139,9 @@ public final class MobOcclusionCheck {
                 && bounds.maxZ - bounds.minZ > 0.002
                 && !bounds.contains(cameraX, cameraY, cameraZ)) {
             checksThisTick++;
+            long start = System.nanoTime();
             fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
+            checkNanosThisTick += System.nanoTime() - start;
         }
         if (cached == null) {
             cached = new CachedResult();
