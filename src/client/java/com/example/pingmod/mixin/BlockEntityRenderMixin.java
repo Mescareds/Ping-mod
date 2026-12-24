@@ -30,6 +30,9 @@ abstract class BlockEntityRenderMixin {
         boolean globallyRendered,
         CallbackInfoReturnable<BlockEntityRenderState> cir
     ) {
+        if (globallyRendered || breakProgress != null) {
+            return;
+        }
         pingmod$skipIfCovered(blockEntity, cir);
     }
 
