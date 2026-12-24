@@ -90,9 +90,15 @@ public final class MobOcclusionCheck {
             // At most one full check per mob per tick; invalid hidden results render normally.
             if (age == 0) {
                 cached.lastAccessGameTime = cachedGameTime;
-                return cached.fullyOccluded
-                    && cached.matchesCamera(cameraX, cameraY, cameraZ)
-                    && cached.matchesBounds(mob.getBoundingBox());
+                if (cached.fullyOccluded
+                        && cached.matchesCamera(cameraX, cameraY, cameraZ)
+                        && cached.matchesBounds(mob.getBoundingBox())) {
+                    return true;
+                }
+                // Do not resurrect an invalidated hidden result later in this tick.
+                cached.fullyOccluded = false;
+                cached.hiddenBounds = null;
+                return false;
             }
         }
 
