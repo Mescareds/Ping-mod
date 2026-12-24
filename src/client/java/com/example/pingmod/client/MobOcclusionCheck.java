@@ -81,18 +81,21 @@ public final class MobOcclusionCheck {
         if (!(entity instanceof Mob mob) || level == null || mob.level() != level) return false;
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
-        // Stale visible results can only cause extra rendering, never hide a mob.
-        if (cached != null && (cached.fullyOccluded
-                ? cached.checkedGameTime == cachedGameTime
+        if (cached != null) {
+            long age = cachedGameTime - cached.checkedGameTime;
+            // Stale visible results can only cause extra rendering.
+            if (!cached.fullyOccluded && age < VISIBLE_CACHE_TICKS) {
+                cached.lastAccessGameTime = cachedGameTime;
+                return false;
+            }
+            // At most one full check per mob per tick; invalid hidden results render normally.
+            if (age == 0) {
+                cached.lastAccessGameTime = cachedGameTime;
+                return cached.fullyOccluded
                     && cached.matchesCamera(cameraX, cameraY, cameraZ)
-                    && cached.matchesBounds(mob.getBoundingBox())
-                : cachedGameTime - cached.checkedGameTime < VISIBLE_CACHE_TICKS)) {
-            cached.lastAccessGameTime = cachedGameTime;
-            return cached.fullyOccluded;
+                    && cached.matchesBounds(mob.getBoundingBox());
+            }
         }
-
-        // Do not spend the tick budget repeatedly on the same moving mob or camera.
-        if (cached != null && cached.checkedGameTime == cachedGameTime) return false;
 
         // Fail open when the shared tick budget is exhausted.
         // Never hide a mob using a result from an old camera position.
