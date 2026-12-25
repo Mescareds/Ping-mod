@@ -81,8 +81,6 @@ public final class VisibilityConfig {
             save();
         }
     }
-    public static boolean isEnabled() { return sixFaceBlockCheckEnabled; }
-    public static boolean shouldFilterCoveredBlocks() { return sixFaceBlockCheckEnabled; }
     public static boolean shouldFilterCoveredMobs() {
         return mobOcclusionEnabled && playerPresent && !spectator;
     }
@@ -92,7 +90,6 @@ public final class VisibilityConfig {
         spectator = isSpectator;
     }
 
-    public static void setEnabled(boolean value) { setSixFaceBlockCheckEnabled(value); }
     public static void setSixFaceBlockCheckEnabled(boolean value) {
         if (sixFaceBlockCheckEnabled != value) {
             sixFaceBlockCheckEnabled = value;
