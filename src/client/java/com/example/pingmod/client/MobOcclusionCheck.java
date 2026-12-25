@@ -96,9 +96,6 @@ public final class MobOcclusionCheck {
                     || gameTime - result.lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS) {
                 return true;
             }
-            if (result.hiddenBounds != null && result.checkedGameTime != gameTime) {
-                result.hiddenBounds = null;
-            }
             return false;
         });
         lastPruneGameTime = gameTime;
@@ -121,7 +118,6 @@ public final class MobOcclusionCheck {
             cached.lastMovementTick = clientTick;
             cached.needsFreshCheck = true;
             cached.fullyOccluded = false;
-            cached.hiddenBounds = null;
         }
         if (clientTick - cached.lastMovementTick < STATIONARY_CLIENT_TICKS) return false;
 
@@ -136,13 +132,11 @@ public final class MobOcclusionCheck {
             if (age == 0) {
                 cached.lastAccessGameTime = cachedGameTime;
                 if (cached.checkedClientTick == clientTick
-                        && cached.matchesCamera(cameraX, cameraY, cameraZ)
-                        && cached.matchesBounds(mob.getBoundingBox())) {
+                        && cached.matchesCamera(cameraX, cameraY, cameraZ)) {
                     return true;
                 }
                 // Do not resurrect an invalidated hidden result later in this tick.
                 cached.fullyOccluded = false;
-                cached.hiddenBounds = null;
                 return false;
             }
         }
@@ -165,7 +159,7 @@ public final class MobOcclusionCheck {
             checkNanosThisTick += System.nanoTime() - start;
         }
         cached.needsFreshCheck = false;
-        cached.update(cachedGameTime, clientTick, fullyOccluded, cameraX, cameraY, cameraZ, bounds);
+        cached.update(cachedGameTime, clientTick, fullyOccluded, cameraX, cameraY, cameraZ);
         return fullyOccluded;
     }
 
@@ -242,24 +236,18 @@ public final class MobOcclusionCheck {
         private boolean fullyOccluded;
 
         private double cameraX, cameraY, cameraZ;
-        private AABB hiddenBounds;
         private AABB observedBounds;
         private long lastMovementTick;
         private boolean needsFreshCheck;
 
-        private void update(long gameTime, long clientTick, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ, AABB bounds) {
+        private void update(long gameTime, long clientTick, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ) {
             this.lastAccessGameTime = gameTime;
             this.checkedGameTime = gameTime;
             this.checkedClientTick = clientTick;
             this.fullyOccluded = fullyOccluded;
-            this.hiddenBounds = fullyOccluded ? bounds : null;
             this.cameraX = cameraX;
             this.cameraY = cameraY;
             this.cameraZ = cameraZ;
-        }
-
-        private boolean matchesBounds(AABB bounds) {
-            return hiddenBounds != null && (hiddenBounds == bounds || bounds.equals(hiddenBounds));
         }
 
         private boolean matchesCamera(double x, double y, double z) {
