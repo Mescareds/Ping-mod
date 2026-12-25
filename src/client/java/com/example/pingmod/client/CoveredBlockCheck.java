@@ -28,6 +28,11 @@ public final class CoveredBlockCheck {
         cache.begin(region, sectionPos);
     }
 
+    public static void releaseCompileCache() {
+        COMPILE_CACHE.remove();
+        NEIGHBOR_POS.remove();
+    }
+
     public static void endCompile() {
         CompileCache cache = COMPILE_CACHE.get();
         if (cache != null) {
