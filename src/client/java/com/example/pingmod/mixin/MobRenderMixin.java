@@ -27,7 +27,7 @@ abstract class MobRenderMixin {
         float partialTicks,
         CallbackInfoReturnable<Boolean> cir
     ) {
-        if (!cir.getReturnValue() || !VisibilityConfig.shouldFilterCoveredMobs() || MobOcclusionCheck.hasFailed()) {
+        if (!VisibilityConfig.shouldFilterCoveredMobs() || !cir.getReturnValue() || MobOcclusionCheck.hasFailed()) {
             return;
         }
 
