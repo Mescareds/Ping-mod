@@ -42,7 +42,7 @@ abstract class SectionCompilerMixin {
                 }
             }
         } else {
-            CoveredBlockCheck.endCompile();
+            CoveredBlockCheck.releaseCompileCache();
         }
     }
 
