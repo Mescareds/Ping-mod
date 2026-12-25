@@ -108,9 +108,7 @@ public final class CoveredBlockCheck {
         if (cached != 0) return cached == 2;
         BlockPos.MutableBlockPos neighbor = cache.neighborPos;
         neighbor.setWithOffset(pos, dx, dy, dz);
-        boolean solid = level.getBlockState(neighbor).isSolidRender();
-        cache.solidRender[index] = (byte) (solid ? 2 : 1);
-        return solid;
+        return cacheSolidRender(level, neighbor, cache, index);
     }
 
     private static boolean isNeighborSolidRender(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
@@ -120,11 +118,16 @@ public final class CoveredBlockCheck {
             if (cached != 0) {
                 return cached == 2;
             }
-            boolean solid = level.getBlockState(pos).isSolidRender();
-            cache.solidRender[index] = (byte) (solid ? 2 : 1);
-            return solid;
+            return cacheSolidRender(level, pos, cache, index);
         }
         return level.getBlockState(pos).isSolidRender();
+    }
+
+    private static boolean cacheSolidRender(BlockAndTintGetter level, BlockPos pos,
+                                            CompileCache cache, int index) {
+        boolean solid = level.getBlockState(pos).isSolidRender();
+        cache.solidRender[index] = (byte) (solid ? 2 : 1);
+        return solid;
     }
 
     private static final class CompileCache {
