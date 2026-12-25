@@ -79,7 +79,6 @@ public final class VisibilityConfig {
     }
 
     public static boolean areCompileOptimizationsEnabled() { return sixFaceBlockCheckEnabled; }
-    public static boolean isSectionRenderCacheEnabled() { return false; }
     public static boolean isSixFaceBlockCheckEnabled() { return sixFaceBlockCheckEnabled; }
     public static boolean isBlockEntityCullingEnabled() { return blockEntityCullingEnabled; }
     public static boolean isMobOcclusionEnabled() { return mobOcclusionEnabled; }
@@ -113,9 +112,6 @@ public final class VisibilityConfig {
     }
 
     public static void setEnabled(boolean value) { setSixFaceBlockCheckEnabled(value); }
-    public static void setSectionRenderCacheEnabled(boolean value) {
-        // Retired: keep the compatibility method for older integrations.
-    }
     public static void setSixFaceBlockCheckEnabled(boolean value) {
         if (sixFaceBlockCheckEnabled != value) {
             sixFaceBlockCheckEnabled = value;

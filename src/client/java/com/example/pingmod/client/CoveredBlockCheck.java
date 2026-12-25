@@ -15,7 +15,7 @@ public final class CoveredBlockCheck {
     }
 
     public static void beginCompile(RenderSectionRegion region, SectionPos sectionPos,
-                                    boolean sectionCacheEnabled, boolean sixFaceEnabled) {
+                                    boolean sixFaceEnabled) {
         CompileCache cache = COMPILE_CACHE.get();
         if (!sixFaceEnabled) {
             COMPILE_CACHE.remove();

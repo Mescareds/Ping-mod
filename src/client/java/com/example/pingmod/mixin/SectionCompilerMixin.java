@@ -38,7 +38,7 @@ abstract class SectionCompilerMixin {
         {
             try {
                 CoveredBlockCheck.beginCompile(region, sectionPos,
-                    false, VisibilityConfig.isSixFaceBlockCheckEnabled());
+                    VisibilityConfig.isSixFaceBlockCheckEnabled());
             } catch (RuntimeException exception) {
                 CoveredBlockCheck.endCompile();
                 if (WARNED_ABOUT_VISIBILITY_FAILURE.compareAndSet(false, true)) {
