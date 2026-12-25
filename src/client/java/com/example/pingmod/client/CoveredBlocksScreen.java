@@ -22,7 +22,7 @@ public final class CoveredBlocksScreen extends Screen {
  private static final Component DESCRIPTION_HEADER=Component.literal("DESCRIPTION");
  private Component ramToggleLabel, ramTargetLabel, adaptiveLabel, heapLabel;
  private boolean ramToggleState, adaptiveState;
- private int ramTarget=-1, heapPercent=-1;
+ private int ramTarget=-1, heapPercent=-1, recommendedMaxGb;
  private long heapUsed=-1, heapMax=-1;
  private final Component[] cachedLabels=new Component[5];
  private final boolean[] cachedLabelStates=new boolean[5];
@@ -54,6 +54,7 @@ public final class CoveredBlocksScreen extends Screen {
  }
  @Override protected void init(){
   layout();
+  recommendedMaxGb=MemoryConfig.getRecommendedMaximumGb();
   blockButton=header(b->blockOpen=!blockOpen); particleButton=header(b->particlesOpen=!particlesOpen); modsButton=header(b->modsOpen=!modsOpen);
   addRenderableWidget(blockButton);addRenderableWidget(particleButton);addRenderableWidget(modsButton);
   controls.clear();
@@ -113,7 +114,7 @@ public final class CoveredBlocksScreen extends Screen {
    g.centeredText(font,ramTargetLabel,bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
    int trackLeft=bx+22,trackRight=bx+bw-22,trackY=sliderY+row-6;
    g.fill(trackLeft,trackY-1,trackRight,trackY+1,alpha(0xFF777777,modsAnim));
-   int maxGb=MemoryConfig.getRecommendedMaximumGb();
+   int maxGb=recommendedMaxGb;
    int knobX=trackLeft+(trackRight-trackLeft)*(target-2)/Math.max(1,maxGb-2);
    rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));
    int adaptiveY=myy-sy+headH+gap+3*(row+gap);
