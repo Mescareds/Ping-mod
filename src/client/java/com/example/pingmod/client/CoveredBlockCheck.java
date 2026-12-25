@@ -37,7 +37,7 @@ public final class CoveredBlockCheck {
         if (cache == null) {
             return region.getBlockState(pos);
         }
-        if (cache.active && cache.region == region) {
+        if (cache.region != null && cache.region == region) {
             cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
             cache.hasCurrentPos = true;
             cache.visibilityCheckDone = false;
@@ -49,8 +49,7 @@ public final class CoveredBlockCheck {
 
     public static boolean isCurrentBlockCovered() {
         CompileCache cache = COMPILE_CACHE.get();
-        if (cache == null || !cache.active
-                || !cache.hasCurrentPos || cache.region == null) {
+        if (cache == null || cache.region == null || !cache.hasCurrentPos) {
             return false;
         }
         if (!cache.visibilityCheckDone) {
@@ -136,7 +135,6 @@ public final class CoveredBlockCheck {
         private int minX;
         private int minY;
         private int minZ;
-        private boolean active;
         private final BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
         private final BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos();
         private boolean hasCurrentPos;
@@ -145,7 +143,6 @@ public final class CoveredBlockCheck {
 
         private void begin(RenderSectionRegion region, SectionPos sectionPos) {
             this.region = region;
-            this.active = true;
             this.hasCurrentPos = false;
             this.visibilityCheckDone = false;
             if (this.solidRender == null) {
@@ -162,7 +159,6 @@ public final class CoveredBlockCheck {
         }
 
         private void end() {
-            this.active = false;
             this.hasCurrentPos = false;
             this.region = null;
         }
