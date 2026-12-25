@@ -31,7 +31,11 @@ abstract class SectionCompilerMixin {
         SectionBufferBuilderPack builders,
         Operation<SectionCompiler.Results> original
     ) {
-        if (VisibilityConfig.areCompileOptimizationsEnabled()) {
+        if (!VisibilityConfig.areCompileOptimizationsEnabled()) {
+            CoveredBlockCheck.releaseCompileCache();
+            return original.call(sectionPos, region, vertexSorting, builders);
+        }
+        {
             try {
                 CoveredBlockCheck.beginCompile(region, sectionPos,
                     VisibilityConfig.isSectionRenderCacheEnabled(), VisibilityConfig.isSixFaceBlockCheckEnabled());
@@ -41,8 +45,6 @@ abstract class SectionCompilerMixin {
                     PingMod.LOGGER.warn("Covered-block cache initialization failed; using normal rendering.", exception);
                 }
             }
-        } else {
-            CoveredBlockCheck.releaseCompileCache();
         }
         try {
             return original.call(sectionPos, region, vertexSorting, builders);
