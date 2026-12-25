@@ -25,6 +25,7 @@ public final class MobOcclusionCheck {
     private static final Map<Entity, CachedResult> OCCLUSION_CACHE = new IdentityHashMap<>();
     private static Level cachedLevel;
     private static long cachedGameTime = Long.MIN_VALUE;
+    private static long clientTick;
     private static long lastPruneGameTime = Long.MIN_VALUE;
     private static final int MAX_CHECKS_PER_TICK = 24;
     private static int checksThisTick;
@@ -83,6 +84,7 @@ public final class MobOcclusionCheck {
             checkNanosThisTick = 0;
         }
         cachedGameTime = gameTime;
+        clientTick++;
 
         if (OCCLUSION_CACHE.isEmpty()) return;
         if (lastPruneGameTime != Long.MIN_VALUE && gameTime - lastPruneGameTime < CACHE_PRUNE_INTERVAL_TICKS) return;
@@ -115,7 +117,8 @@ public final class MobOcclusionCheck {
             // At most one full check per mob per tick; invalid hidden results render normally.
             if (age == 0) {
                 cached.lastAccessGameTime = cachedGameTime;
-                if (cached.matchesCamera(cameraX, cameraY, cameraZ)
+                if (cached.checkedClientTick == clientTick
+                        && cached.matchesCamera(cameraX, cameraY, cameraZ)
                         && cached.matchesBounds(mob.getBoundingBox())) {
                     return true;
                 }
@@ -149,7 +152,7 @@ public final class MobOcclusionCheck {
             cached = new CachedResult();
             OCCLUSION_CACHE.put(entity, cached);
         }
-        cached.update(cachedGameTime, fullyOccluded, cameraX, cameraY, cameraZ, bounds);
+        cached.update(cachedGameTime, clientTick, fullyOccluded, cameraX, cameraY, cameraZ, bounds);
         return fullyOccluded;
     }
 
@@ -222,14 +225,16 @@ public final class MobOcclusionCheck {
     private static final class CachedResult {
         private long lastAccessGameTime;
         private long checkedGameTime;
+        private long checkedClientTick;
         private boolean fullyOccluded;
 
         private double cameraX, cameraY, cameraZ;
         private AABB hiddenBounds;
 
-        private void update(long gameTime, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ, AABB bounds) {
+        private void update(long gameTime, long clientTick, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ, AABB bounds) {
             this.lastAccessGameTime = gameTime;
             this.checkedGameTime = gameTime;
+            this.checkedClientTick = clientTick;
             this.fullyOccluded = fullyOccluded;
             this.hiddenBounds = fullyOccluded ? bounds : null;
             this.cameraX = cameraX;
