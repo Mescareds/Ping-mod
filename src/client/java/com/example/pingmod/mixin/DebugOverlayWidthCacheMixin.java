@@ -1,14 +1,12 @@
 package com.example.pingmod.mixin;
 
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,7 +21,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DebugScreenOverlay.class)
 abstract class DebugOverlayWidthCacheMixin {
     @Unique
-    private static final Map<String, Integer> pingmod$lineWidths = new HashMap<>();
+    private static final int pingmod$CAPACITY = 128;
+    @Unique
+    private final String[] pingmod$lines = new String[pingmod$CAPACITY];
+    @Unique
+    private final int[] pingmod$widths = new int[pingmod$CAPACITY];
+    @Unique
+    private int pingmod$count;
 
     @Inject(method = "extractLines", at = @At("HEAD"))
     private void pingmod$beginLineWidthPass(
@@ -33,7 +37,8 @@ abstract class DebugOverlayWidthCacheMixin {
         int scaledScreenWidth,
         CallbackInfo ci
     ) {
-        pingmod$lineWidths.clear();
+        Arrays.fill(this.pingmod$lines, 0, this.pingmod$count, null);
+        this.pingmod$count = 0;
     }
 
     @Inject(method = "extractLines", at = @At("RETURN"))
@@ -44,7 +49,8 @@ abstract class DebugOverlayWidthCacheMixin {
         int scaledScreenWidth,
         CallbackInfo ci
     ) {
-        pingmod$lineWidths.clear();
+        Arrays.fill(this.pingmod$lines, 0, this.pingmod$count, null);
+        this.pingmod$count = 0;
     }
 
     @Redirect(
@@ -55,13 +61,15 @@ abstract class DebugOverlayWidthCacheMixin {
         )
     )
     private int pingmod$reuseLineWidth(Font font, String line) {
-        Integer cached = pingmod$lineWidths.get(line);
-        if (cached != null) {
-            return cached;
+        for (int i = 0; i < this.pingmod$count; i++) {
+            if (line == this.pingmod$lines[i]) return this.pingmod$widths[i];
         }
-
         int width = font.width(line);
-        pingmod$lineWidths.put(line, width);
+        if (this.pingmod$count < pingmod$CAPACITY) {
+            int index = this.pingmod$count++;
+            this.pingmod$lines[index] = line;
+            this.pingmod$widths[index] = width;
+        }
         return width;
     }
 }
