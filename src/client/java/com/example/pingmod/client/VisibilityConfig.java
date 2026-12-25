@@ -17,13 +17,10 @@ public final class VisibilityConfig {
     private static final String SIX_FACE_KEY = "six-face-block-check";
     private static final String BLOCK_ENTITY_KEY = "block-entity-culling";
     private static final String MOB_KEY = "mob-occlusion";
-    private static final String INVENTORY_CACHE_KEY = "inventory-static-layer-cache";
 
     private static volatile boolean sixFaceBlockCheckEnabled = false;
     private static volatile boolean blockEntityCullingEnabled = false;
     private static volatile boolean mobOcclusionEnabled = false;
-    // Experimental static inventory layer caching is opt-in and defaults to OFF.
-    private static volatile boolean inventoryStaticLayerCacheEnabled = false;
     private static volatile boolean leafCullingEnabled = false;
     private static volatile int leafCullingDistance = 16;
     private static volatile boolean playerPresent;
@@ -65,7 +62,6 @@ public final class VisibilityConfig {
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
             blockEntityCullingEnabled = Boolean.parseBoolean(properties.getProperty(BLOCK_ENTITY_KEY, Boolean.toString(legacy)));
             mobOcclusionEnabled = Boolean.parseBoolean(properties.getProperty(MOB_KEY, "false"));
-            inventoryStaticLayerCacheEnabled = Boolean.parseBoolean(properties.getProperty(INVENTORY_CACHE_KEY, "false"));
         } catch (IOException | IllegalArgumentException exception) {
             PingMod.LOGGER.warn("Could not read Ping Mod settings from {}.", source, exception);
             applyLegacyDefault(false);
@@ -87,7 +83,6 @@ public final class VisibilityConfig {
     public static boolean isSixFaceBlockCheckEnabled() { return sixFaceBlockCheckEnabled; }
     public static boolean isBlockEntityCullingEnabled() { return blockEntityCullingEnabled; }
     public static boolean isMobOcclusionEnabled() { return mobOcclusionEnabled; }
-    public static boolean isInventoryStaticLayerCacheEnabled() { return inventoryStaticLayerCacheEnabled; }
 
     // Compatibility aliases for older menu/integration code.
     private static int clampLeafDistance(int value) { return Math.max(0, Math.min(128, value)); }
@@ -134,9 +129,6 @@ public final class VisibilityConfig {
     public static void setMobOcclusionEnabled(boolean value) {
         if (mobOcclusionEnabled != value) { mobOcclusionEnabled = value; save(); }
     }
-    public static void setInventoryStaticLayerCacheEnabled(boolean value) {
-        if (inventoryStaticLayerCacheEnabled != value) { inventoryStaticLayerCacheEnabled = value; save(); }
-    }
 
     private static void updateRenderers() {
         Minecraft client = Minecraft.getInstance();
@@ -156,7 +148,6 @@ public final class VisibilityConfig {
         properties.setProperty(SIX_FACE_KEY, Boolean.toString(sixFaceBlockCheckEnabled));
         properties.setProperty(BLOCK_ENTITY_KEY, Boolean.toString(blockEntityCullingEnabled));
         properties.setProperty(MOB_KEY, Boolean.toString(mobOcclusionEnabled));
-        properties.setProperty(INVENTORY_CACHE_KEY, Boolean.toString(inventoryStaticLayerCacheEnabled));
         try {
             Files.createDirectories(configPath.getParent());
             if (Files.exists(configPath)) Files.copy(configPath, backupPath(), StandardCopyOption.REPLACE_EXISTING);
