@@ -168,7 +168,8 @@ public final class CoveredBlockCheck {
             int x = pos.getX() - this.minX;
             int y = pos.getY() - this.minY;
             int z = pos.getZ() - this.minZ;
-            if ((x | y | z) < 0 || x >= 16 || y >= 16 || z >= 16) {
+            // Any bit outside the low four means a coordinate is outside 0..15.
+            if (((x | y | z) & ~15) != 0) {
                 return -1;
             }
             return (y << 8) | (z << 4) | x;
