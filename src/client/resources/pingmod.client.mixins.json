@@ -12,7 +12,8 @@
     "accessor.OptionsSubScreenAccessor",
     "VideoSettingsScreenMixin",
     "DebugOverlayWidthCacheMixin",
-    "HudEffectSortCacheMixin"
+    "HudEffectSortCacheMixin",
+    "ClientEntityTrackingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

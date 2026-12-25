@@ -49,6 +49,13 @@ public final class MobOcclusionCheck {
         return true;
     }
 
+    public static void onEntityUntracked(Entity entity) {
+        // Only touch the render cache on its owning client thread.
+        if (entity instanceof Mob && Minecraft.getInstance().isSameThread()) {
+            OCCLUSION_CACHE.remove(entity);
+        }
+    }
+
     public static void clearCache() {
         OCCLUSION_CACHE.clear();
         cachedLevel = null;
