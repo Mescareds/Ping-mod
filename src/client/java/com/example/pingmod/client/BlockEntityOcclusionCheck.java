@@ -27,6 +27,11 @@ public final class BlockEntityOcclusionCheck {
 
     /** Publishes the current world tick once instead of querying it for every block entity. */
     public static void updateContext(Level level) {
+        // Release this thread's cached world and block entities on world changes,
+        // including disconnects while the feature remains enabled.
+        if (currentLevel != level) {
+            OCCLUSION_CACHE.remove();
+        }
         currentGameTime = level == null ? 0L : level.getGameTime();
         currentLevel = level;
     }
