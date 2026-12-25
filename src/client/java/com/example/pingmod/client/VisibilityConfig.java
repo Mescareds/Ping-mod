@@ -22,17 +22,11 @@ public final class VisibilityConfig {
     private static volatile boolean blockEntityCullingEnabled = false;
     private static volatile boolean mobOcclusionEnabled = false;
     private static volatile boolean leafCullingEnabled = false;
-    private static volatile int leafCullingDistance = 16;
     private static volatile boolean playerPresent;
     private static volatile boolean spectator;
     private static Path configPath;
     private static boolean pendingSliderSave;
     private static long sliderSaveDeadline;
-
-    private static void scheduleSliderSave() {
-        if (!pendingSliderSave) sliderSaveDeadline = System.nanoTime() + 1_000_000_000L;
-        pendingSliderSave = true;
-    }
 
     public static void flushPendingSliderSave(boolean force) {
         if (pendingSliderSave && (force || System.nanoTime() - sliderSaveDeadline >= 0)) save();
@@ -52,11 +46,6 @@ public final class VisibilityConfig {
         try (InputStream input = Files.newInputStream(source)) {
             properties.load(input);
             leafCullingEnabled = Boolean.parseBoolean(properties.getProperty("leaf-culling", "false"));
-            try {
-                leafCullingDistance = clampLeafDistance(Integer.parseInt(properties.getProperty("leaf-culling-distance", "16")));
-            } catch (NumberFormatException ignored) {
-                leafCullingDistance = 16;
-            }
             boolean legacy = Boolean.parseBoolean(properties.getProperty(LEGACY_KEY, "false"));
 
             sixFaceBlockCheckEnabled = Boolean.parseBoolean(properties.getProperty(SIX_FACE_KEY, Boolean.toString(legacy)));
@@ -84,14 +73,6 @@ public final class VisibilityConfig {
     public static boolean isMobOcclusionEnabled() { return mobOcclusionEnabled; }
 
     // Compatibility aliases for older menu/integration code.
-    private static int clampLeafDistance(int value) { return Math.max(0, Math.min(128, value)); }
-    public static int getLeafCullingDistance() { return leafCullingDistance; }
-    public static void setLeafCullingDistance(int value) {
-        int distance = clampLeafDistance(value);
-        if (leafCullingDistance != distance) {
-            leafCullingDistance = distance; scheduleSliderSave();
-        }
-    }
     public static boolean isLeafCullingEnabled() { return leafCullingEnabled; }
     public static void setLeafCullingEnabled(boolean value) {
         if (leafCullingEnabled != value) {
@@ -139,7 +120,6 @@ public final class VisibilityConfig {
         if (configPath == null) return;
         Path temporaryPath = configPath.resolveSibling(configPath.getFileName() + ".tmp");
         Properties properties = new Properties();
-        properties.setProperty("leaf-culling-distance", Integer.toString(leafCullingDistance));
         properties.setProperty("leaf-culling", Boolean.toString(leafCullingEnabled));
         properties.setProperty(SIX_FACE_KEY, Boolean.toString(sixFaceBlockCheckEnabled));
         properties.setProperty(BLOCK_ENTITY_KEY, Boolean.toString(blockEntityCullingEnabled));
