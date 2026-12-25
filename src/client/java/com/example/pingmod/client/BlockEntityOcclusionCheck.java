@@ -12,7 +12,8 @@ public final class BlockEntityOcclusionCheck {
     private static final int MAX_CACHE_ENTRIES_PER_TICK = 512;
     private static final ThreadLocal<OcclusionCache> OCCLUSION_CACHE =
         ThreadLocal.withInitial(OcclusionCache::new);
-    private static volatile Level currentLevel;
+    private static Level currentLevel;
+    private static volatile long clientTick;
 
     private BlockEntityOcclusionCheck() {
     }
@@ -21,6 +22,7 @@ public final class BlockEntityOcclusionCheck {
     public static void clearCache() {
         OCCLUSION_CACHE.remove();
         currentLevel = null;
+        clientTick++;
     }
 
     /** Releases the calling thread's cache when the client world changes. */
@@ -29,8 +31,9 @@ public final class BlockEntityOcclusionCheck {
         // including disconnects while the feature remains enabled.
         if (currentLevel != level) {
             OCCLUSION_CACHE.remove();
+            currentLevel = level;
         }
-        currentLevel = level;
+        clientTick++;
     }
 
     public static boolean isFullyOccluded(BlockEntity blockEntity) {
@@ -41,7 +44,7 @@ public final class BlockEntityOcclusionCheck {
         }
 
         OcclusionCache cache = OCCLUSION_CACHE.get();
-        cache.beginTick(level, level.getGameTime());
+        cache.beginTick(level, clientTick);
         Boolean cached = cache.results.get(blockEntity);
         if (cached != null) {
             return cached;
@@ -85,13 +88,13 @@ public final class BlockEntityOcclusionCheck {
         private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
         private final Map<BlockEntity, Boolean> results = new IdentityHashMap<>();
         private Level level;
-        private long gameTime = Long.MIN_VALUE;
+        private long tick = Long.MIN_VALUE;
 
-        private void beginTick(Level level, long gameTime) {
-            if (this.level != level || this.gameTime != gameTime) {
+        private void beginTick(Level level, long tick) {
+            if (this.level != level || this.tick != tick) {
                 if (!this.results.isEmpty()) this.results.clear();
                 this.level = level;
-                this.gameTime = gameTime;
+                this.tick = tick;
             }
         }
     }
