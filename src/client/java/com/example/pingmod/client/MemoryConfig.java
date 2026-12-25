@@ -46,7 +46,12 @@ public final class MemoryConfig {
             targetGb = Math.min(4, getRecommendedMaximumGb());
             adaptiveRenderDistanceEnabled = false;
         }
-        save();
+        // Existing settings and launcher instructions do not need rewriting on
+        // every launch. Generate missing files and persist changes from setters.
+        if (!Files.exists(configPath)
+                || !Files.exists(configPath.resolveSibling("pingmod-memory-arguments.txt"))) {
+            save();
+        }
     }
 
     public static boolean isEnabled() { return enabled; }
