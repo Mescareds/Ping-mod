@@ -15,21 +15,21 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SectionCompiler.class)
 abstract class SectionCompilerMixin {
     private static final AtomicBoolean WARNED_ABOUT_VISIBILITY_FAILURE = new AtomicBoolean();
 
-    @Inject(method = "compile", at = @At("HEAD"))
-    private void pingmod$beginCompile(
+    @WrapMethod(method = "compile")
+    private SectionCompiler.Results pingmod$compileWithCleanup(
         SectionPos sectionPos,
         RenderSectionRegion region,
         VertexSorting vertexSorting,
         SectionBufferBuilderPack builders,
-        CallbackInfoReturnable<SectionCompiler.Results> cir
+        Operation<SectionCompiler.Results> original
     ) {
         if (VisibilityConfig.areCompileOptimizationsEnabled()) {
             try {
@@ -44,17 +44,11 @@ abstract class SectionCompilerMixin {
         } else {
             CoveredBlockCheck.releaseCompileCache();
         }
-    }
-
-    @Inject(method = "compile", at = @At("RETURN"))
-    private void pingmod$endCompile(
-        SectionPos sectionPos,
-        RenderSectionRegion region,
-        VertexSorting vertexSorting,
-        SectionBufferBuilderPack builders,
-        CallbackInfoReturnable<SectionCompiler.Results> cir
-    ) {
-        CoveredBlockCheck.endCompile();
+        try {
+            return original.call(sectionPos, region, vertexSorting, builders);
+        } finally {
+            CoveredBlockCheck.endCompile();
+        }
     }
 
     @Redirect(
