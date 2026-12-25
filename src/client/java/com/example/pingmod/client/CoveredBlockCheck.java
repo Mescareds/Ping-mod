@@ -14,13 +14,8 @@ public final class CoveredBlockCheck {
     private CoveredBlockCheck() {
     }
 
-    public static void beginCompile(RenderSectionRegion region, SectionPos sectionPos,
-                                    boolean sixFaceEnabled) {
+    public static void beginCompile(RenderSectionRegion region, SectionPos sectionPos) {
         CompileCache cache = COMPILE_CACHE.get();
-        if (!sixFaceEnabled) {
-            COMPILE_CACHE.remove();
-            return;
-        }
         if (cache == null) {
             cache = new CompileCache();
             COMPILE_CACHE.set(cache);
@@ -45,7 +40,7 @@ public final class CoveredBlockCheck {
         if (cache == null) {
             return region.getBlockState(pos);
         }
-        if (cache.active) {
+        if (cache.active && cache.region == region) {
             cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
             cache.hasCurrentPos = true;
             cache.visibilityCheckDone = false;

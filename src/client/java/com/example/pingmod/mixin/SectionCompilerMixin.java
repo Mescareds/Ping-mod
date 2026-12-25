@@ -35,18 +35,15 @@ abstract class SectionCompilerMixin {
             CoveredBlockCheck.releaseCompileCache();
             return original.call(sectionPos, region, vertexSorting, builders);
         }
-        {
+        try {
             try {
-                CoveredBlockCheck.beginCompile(region, sectionPos,
-                    VisibilityConfig.isSixFaceBlockCheckEnabled());
+                CoveredBlockCheck.beginCompile(region, sectionPos);
             } catch (RuntimeException exception) {
                 CoveredBlockCheck.endCompile();
                 if (WARNED_ABOUT_VISIBILITY_FAILURE.compareAndSet(false, true)) {
                     PingMod.LOGGER.warn("Covered-block cache initialization failed; using normal rendering.", exception);
                 }
             }
-        }
-        try {
             return original.call(sectionPos, region, vertexSorting, builders);
         } finally {
             CoveredBlockCheck.endCompile();
@@ -63,7 +60,7 @@ abstract class SectionCompilerMixin {
     )
     private RenderShape pingmod$avoidCoveredModelCollection(BlockState state) {
         RenderShape renderShape = state.getRenderShape();
-        if (renderShape != RenderShape.MODEL || !VisibilityConfig.isSixFaceBlockCheckEnabled()) {
+        if (renderShape != RenderShape.MODEL) {
             return renderShape;
         }
 
@@ -88,11 +85,6 @@ abstract class SectionCompilerMixin {
         )
     )
     private BlockState pingmod$reusePrefetchedBlockState(RenderSectionRegion region, BlockPos pos) {
-        // Keep the normal Minecraft path as cheap as possible when both optional
-        // compile optimizations are OFF; do not touch a ThreadLocal per block.
-        if (!VisibilityConfig.areCompileOptimizationsEnabled()) {
-            return region.getBlockState(pos);
-        }
         return CoveredBlockCheck.getCompileBlockState(region, pos);
     }
 
