@@ -89,7 +89,7 @@ public final class CoveredBlocksScreen extends Screen {
   position(particleButton,bx,py-sy,bw,headH);particleButton.active=fullyVisible(py-sy,headH,viewportTop,viewportBottom);
   position(modsButton,bx,myy-sy,bw,headH);modsButton.active=fullyVisible(myy-sy,headH,viewportTop,viewportBottom);
   int[] yy=rowPositions; for(int i=0;i<4;i++)yy[i]=by+headH+gap+i*(row+gap); yy[4]=py+headH+gap;
-  for(int i=0;i<5;i++){Button b=controls.get(i);int itemY=yy[i]-sy;position(b,bx,itemY,bw,row);Component message=label(i);if(b.getMessage()!=message)b.setMessage(message);b.active=(i<4?blockAnim>.97f:particleAnim>.97f)&&fullyVisible(itemY,row,viewportTop,viewportBottom);}
+  for(int i=0;i<5;i++){Button b=controls.get(i);int itemY=yy[i]-sy;position(b,bx,itemY,bw,row);float animation=i<4?blockAnim:particleAnim;b.active=animation>.97f&&fullyVisible(itemY,row,viewportTop,viewportBottom);if(animation>.01f&&itemY+row>viewportTop&&itemY<viewportBottom){Component message=label(i);if(b.getMessage()!=message)b.setMessage(message);}}
   Button lithiumControl=controls.get(5);int lithiumY=myy-sy+headH+gap;position(lithiumControl,bx,lithiumY,bw,row);lithiumControl.active=modsAnim>.97f&&fullyVisible(lithiumY,row,viewportTop,viewportBottom);
   position(doneButton,bx,doneY,bw,row);doneButton.active=true;
   rounded(g,x,y,w,h,0xD0181818);rounded(g,descX,y+12,descW,h-24,0xE0101010);
@@ -221,7 +221,7 @@ public final class CoveredBlocksScreen extends Screen {
  }
  private void position(Button b,int px,int py,int pw,int ph){b.setX(px);b.setY(py);b.setWidth(pw);b.setHeight(ph);}
  private void drawHeader(GuiGraphicsExtractor g,String name,int px,int py,int pw,int ph,float a,int mx,int my){rounded(g,px,py,pw,ph,inside(mx,my,px,py,pw,ph)?0xFFFF5555:0xFFDA2929);Component heading=switch(name){case "BLOCK"->BLOCK_HEADER;case "PARTICLES"->PARTICLE_HEADER;default->MODS_HEADER;};g.centeredText(font,heading,px+pw/2,py+(ph-8)/2,0xFFFFFFFF);arrow(g,px+pw-20,py+ph/2,a);}
- private void drawSetting(GuiGraphicsExtractor g,int px,int py,int pw,int ph,int i,float a,int mx,int my){if(a<=.01f||py+ph<=y+38||py>=doneY-8)return;rounded(g,px,py,pw,ph,alpha(inside(mx,my,px,py,pw,ph)?0xFF494949:0xFF303030,a));g.centeredText(font,label(i),px+pw/2,py+(ph-8)/2,alpha(0xFFFFFFFF,a));}
+ private void drawSetting(GuiGraphicsExtractor g,int px,int py,int pw,int ph,int i,float a,int mx,int my){if(a<=.01f||py+ph<=y+38||py>=doneY-8)return;rounded(g,px,py,pw,ph,alpha(inside(mx,my,px,py,pw,ph)?0xFF494949:0xFF303030,a));g.centeredText(font,controls.get(i).getMessage(),px+pw/2,py+(ph-8)/2,alpha(0xFFFFFFFF,a));}
  private static int alpha(int c,float a){return (Math.max(0,Math.min(255,(int)(a*255)))<<24)|(c&0xffffff);}
  private static void arrow(GuiGraphicsExtractor g,int cx,int cy,float a){int s=5;if(a<.5f){g.fill(cx-2,cy-s,cx,cy+s+1,0xffffffff);g.fill(cx,cy-s+2,cx+3,cy+s-1,0xffffffff);g.fill(cx+3,cy-s+4,cx+5,cy+s-3,0xffffffff);}else{g.fill(cx-s,cy-2,cx+s+1,cy,0xffffffff);g.fill(cx-s+2,cy,cx+s-1,cy+3,0xffffffff);g.fill(cx-s+4,cy+3,cx+s-3,cy+5,0xffffffff);}}
  private static boolean fullyVisible(int itemY,int itemHeight,int viewportTop,int viewportBottom){return itemY>=viewportTop&&itemY+itemHeight<=viewportBottom;}
