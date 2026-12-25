@@ -7,8 +7,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class CoveredBlockCheck {
-    private static final ThreadLocal<BlockPos.MutableBlockPos> NEIGHBOR_POS =
-        ThreadLocal.withInitial(BlockPos.MutableBlockPos::new);
     private static final ThreadLocal<CompileCache> COMPILE_CACHE = new ThreadLocal<>();
 
     private CoveredBlockCheck() {
@@ -25,7 +23,6 @@ public final class CoveredBlockCheck {
 
     public static void releaseCompileCache() {
         COMPILE_CACHE.remove();
-        NEIGHBOR_POS.remove();
     }
 
     public static void endCompile() {
@@ -64,23 +61,21 @@ public final class CoveredBlockCheck {
     }
 
     private static boolean checkFullyOccluded(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        if (cache != null && cache.active && cache.region == level) {
-            int index = cache.indexOrMinusOne(pos);
-            if (index >= 0) {
-                int x = index & 15;
-                int z = (index >> 4) & 15;
-                int y = index >> 8;
-                if (x > 0 && x < 15 && y > 0 && y < 15 && z > 0 && z < 15) {
-                    return isIndexedNeighborSolid(level, pos, cache, index + 256, 0, 1, 0)
-                        && isIndexedNeighborSolid(level, pos, cache, index + 1, 1, 0, 0)
-                        && isIndexedNeighborSolid(level, pos, cache, index - 1, -1, 0, 0)
-                        && isIndexedNeighborSolid(level, pos, cache, index + 16, 0, 0, 1)
-                        && isIndexedNeighborSolid(level, pos, cache, index - 16, 0, 0, -1)
-                        && isIndexedNeighborSolid(level, pos, cache, index - 256, 0, -1, 0);
-                }
+        int index = cache.indexOrMinusOne(pos);
+        if (index >= 0) {
+            int x = index & 15;
+            int z = (index >> 4) & 15;
+            int y = index >> 8;
+            if (x > 0 && x < 15 && y > 0 && y < 15 && z > 0 && z < 15) {
+                return isIndexedNeighborSolid(level, pos, cache, index + 256, 0, 1, 0)
+                    && isIndexedNeighborSolid(level, pos, cache, index + 1, 1, 0, 0)
+                    && isIndexedNeighborSolid(level, pos, cache, index - 1, -1, 0, 0)
+                    && isIndexedNeighborSolid(level, pos, cache, index + 16, 0, 0, 1)
+                    && isIndexedNeighborSolid(level, pos, cache, index - 16, 0, 0, -1)
+                    && isIndexedNeighborSolid(level, pos, cache, index - 256, 0, -1, 0);
             }
         }
-        BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
+        BlockPos.MutableBlockPos neighbor = cache.neighborPos;
 
         neighbor.setWithOffset(pos, 0, 1, 0);
         if (!isNeighborSolidRender(level, neighbor, cache)) {
@@ -111,7 +106,7 @@ public final class CoveredBlockCheck {
                                                    CompileCache cache, int index, int dx, int dy, int dz) {
         byte cached = cache.solidRender[index];
         if (cached != 0) return cached == 2;
-        BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
+        BlockPos.MutableBlockPos neighbor = cache.neighborPos;
         neighbor.setWithOffset(pos, dx, dy, dz);
         boolean solid = level.getBlockState(neighbor).isSolidRender();
         cache.solidRender[index] = (byte) (solid ? 2 : 1);
@@ -119,17 +114,15 @@ public final class CoveredBlockCheck {
     }
 
     private static boolean isNeighborSolidRender(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        if (cache != null && cache.active && cache.region == level) {
-            int index = cache.indexOrMinusOne(pos);
-            if (index >= 0) {
-                byte cached = cache.solidRender[index];
-                if (cached != 0) {
-                    return cached == 2;
-                }
-                boolean solid = level.getBlockState(pos).isSolidRender();
-                cache.solidRender[index] = (byte) (solid ? 2 : 1);
-                return solid;
+        int index = cache.indexOrMinusOne(pos);
+        if (index >= 0) {
+            byte cached = cache.solidRender[index];
+            if (cached != 0) {
+                return cached == 2;
             }
+            boolean solid = level.getBlockState(pos).isSolidRender();
+            cache.solidRender[index] = (byte) (solid ? 2 : 1);
+            return solid;
         }
         return level.getBlockState(pos).isSolidRender();
     }
@@ -141,6 +134,7 @@ public final class CoveredBlockCheck {
         private int minY;
         private int minZ;
         private boolean active;
+        private final BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
         private final BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos();
         private boolean hasCurrentPos;
         private boolean visibilityCheckDone;
