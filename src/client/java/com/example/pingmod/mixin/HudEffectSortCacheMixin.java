@@ -8,6 +8,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 
 /**
@@ -25,6 +27,13 @@ abstract class HudEffectSortCacheMixin {
 
     @Unique
     private List<MobEffectInstance> pingmod$sortedEffects = List.of();
+
+    @Inject(method = "extractEffects", at = @At("HEAD"))
+    private void pingmod$releaseExpiredEffects(CallbackInfo ci) {
+        if (this.pingmod$cachedEffectsTick != this.tickCount && !this.pingmod$sortedEffects.isEmpty()) {
+            this.pingmod$sortedEffects = List.of();
+        }
+    }
 
     @Redirect(
         method = "extractEffects",
