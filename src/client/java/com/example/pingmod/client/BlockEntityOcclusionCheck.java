@@ -13,7 +13,6 @@ public final class BlockEntityOcclusionCheck {
     private static final ThreadLocal<OcclusionCache> OCCLUSION_CACHE =
         ThreadLocal.withInitial(OcclusionCache::new);
     private static volatile Level currentLevel;
-    private static volatile long currentGameTime;
 
     private BlockEntityOcclusionCheck() {
     }
@@ -21,18 +20,16 @@ public final class BlockEntityOcclusionCheck {
     /** Releases per-thread cache storage when a client world is unloaded. */
     public static void clearCache() {
         OCCLUSION_CACHE.remove();
-        currentGameTime = 0L;
         currentLevel = null;
     }
 
-    /** Publishes the current world tick once instead of querying it for every block entity. */
+    /** Releases the calling thread's cache when the client world changes. */
     public static void updateContext(Level level) {
         // Release this thread's cached world and block entities on world changes,
         // including disconnects while the feature remains enabled.
         if (currentLevel != level) {
             OCCLUSION_CACHE.remove();
         }
-        currentGameTime = level == null ? 0L : level.getGameTime();
         currentLevel = level;
     }
 
@@ -44,8 +41,7 @@ public final class BlockEntityOcclusionCheck {
         }
 
         OcclusionCache cache = OCCLUSION_CACHE.get();
-        long gameTime = currentLevel == level ? currentGameTime : level.getGameTime();
-        cache.beginTick(level, gameTime);
+        cache.beginTick(level, level.getGameTime());
         Boolean cached = cache.results.get(blockEntity);
         if (cached != null) {
             return cached;
