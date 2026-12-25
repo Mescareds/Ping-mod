@@ -89,7 +89,7 @@ public final class BlockEntityOcclusionCheck {
 
         private void beginTick(Level level, long gameTime) {
             if (this.level != level || this.gameTime != gameTime) {
-                this.results.clear();
+                if (!this.results.isEmpty()) this.results.clear();
                 this.level = level;
                 this.gameTime = gameTime;
             }
