@@ -32,26 +32,17 @@ abstract class VideoSettingsScreenMixin {
         OptionInstance<Boolean> sixFaceOption = OptionInstance.createBoolean(
             "options.pingmod.sixFaceBlockCheck",
             VisibilityConfig.isSixFaceBlockCheckEnabled(),
-            enabled -> {
-                VisibilityConfig.setSixFaceBlockCheckEnabled(enabled);
-                Minecraft.getInstance().options.save();
-            }
+            VisibilityConfig::setSixFaceBlockCheckEnabled
         );
         OptionInstance<Boolean> blockEntityOption = OptionInstance.createBoolean(
             "options.pingmod.blockEntityCulling",
             VisibilityConfig.isBlockEntityCullingEnabled(),
-            enabled -> {
-                VisibilityConfig.setBlockEntityCullingEnabled(enabled);
-                Minecraft.getInstance().options.save();
-            }
+            VisibilityConfig::setBlockEntityCullingEnabled
         );
         OptionInstance<Boolean> mobOption = OptionInstance.createBoolean(
             "options.pingmod.mobOcclusion",
             VisibilityConfig.isMobOcclusionEnabled(),
-            enabled -> {
-                VisibilityConfig.setMobOcclusionEnabled(enabled);
-                Minecraft.getInstance().options.save();
-            }
+            VisibilityConfig::setMobOcclusionEnabled
         );
 
         list.addSmall(List.of(new StringWidget(310, 20, Component.literal("Ping Mod"), Minecraft.getInstance().font)));
