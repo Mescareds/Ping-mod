@@ -220,7 +220,7 @@ public final class CoveredBlocksScreen extends Screen {
   int thumbY=top+(maxScroll==0?0:(trackH-thumbH)*offset/maxScroll);
   rounded(g,trackX,thumbY,6,thumbH,0xFF555555);
  }
- private void position(Button b,int px,int py,int pw,int ph){b.setX(px);b.setY(py);b.setWidth(pw);b.setHeight(ph);}
+ private void position(Button b,int px,int py,int pw,int ph){if(b.getX()!=px)b.setX(px);if(b.getY()!=py)b.setY(py);if(b.getWidth()!=pw)b.setWidth(pw);if(b.getHeight()!=ph)b.setHeight(ph);}
  private void drawHeader(GuiGraphicsExtractor g,String name,int px,int py,int pw,int ph,float a,int mx,int my){rounded(g,px,py,pw,ph,inside(mx,my,px,py,pw,ph)?0xFFFF5555:0xFFDA2929);Component heading=switch(name){case "BLOCK"->BLOCK_HEADER;case "PARTICLES"->PARTICLE_HEADER;default->MODS_HEADER;};g.centeredText(font,heading,px+pw/2,py+(ph-8)/2,0xFFFFFFFF);arrow(g,px+pw-20,py+ph/2,a);}
  private void drawSetting(GuiGraphicsExtractor g,int px,int py,int pw,int ph,int i,float a,int mx,int my){if(a<=.01f||py+ph<=y+38||py>=doneY-8)return;rounded(g,px,py,pw,ph,alpha(inside(mx,my,px,py,pw,ph)?0xFF494949:0xFF303030,a));g.centeredText(font,controls.get(i).getMessage(),px+pw/2,py+(ph-8)/2,alpha(0xFFFFFFFF,a));}
  private static int alpha(int c,float a){return (Math.max(0,Math.min(255,(int)(a*255)))<<24)|(c&0xffffff);}
