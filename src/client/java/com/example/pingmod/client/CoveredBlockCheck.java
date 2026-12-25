@@ -40,7 +40,7 @@ public final class CoveredBlockCheck {
         if (cache.region != null && cache.region == region) {
             cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
             cache.hasCurrentPos = true;
-            cache.visibilityCheckDone = false;
+
         }
 
 
@@ -52,11 +52,7 @@ public final class CoveredBlockCheck {
         if (cache == null || cache.region == null || !cache.hasCurrentPos) {
             return false;
         }
-        if (!cache.visibilityCheckDone) {
-            cache.currentBlockFullyOccluded = checkFullyOccluded(cache.region, cache.currentPos, cache);
-            cache.visibilityCheckDone = true;
-        }
-        return cache.currentBlockFullyOccluded;
+        return checkFullyOccluded(cache.region, cache.currentPos, cache);
     }
 
     private static boolean checkFullyOccluded(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
@@ -138,13 +134,13 @@ public final class CoveredBlockCheck {
         private final BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
         private final BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos();
         private boolean hasCurrentPos;
-        private boolean visibilityCheckDone;
-        private boolean currentBlockFullyOccluded;
+
+
 
         private void begin(RenderSectionRegion region, SectionPos sectionPos) {
             this.region = region;
             this.hasCurrentPos = false;
-            this.visibilityCheckDone = false;
+
             if (this.solidRender == null) {
                 this.solidRender = new byte[4096];
             } else {
