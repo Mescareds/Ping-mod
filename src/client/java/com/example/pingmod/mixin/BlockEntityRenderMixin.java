@@ -20,7 +20,7 @@ abstract class BlockEntityRenderMixin {
 
     @Inject(
         method = "tryExtractRenderState(Lnet/minecraft/world/level/block/entity/BlockEntity;FLnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;Z)Lnet/minecraft/client/renderer/blockentity/state/BlockEntityRenderState;",
-        at = @At("HEAD"),
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderer;createRenderState()Lnet/minecraft/client/renderer/blockentity/state/BlockEntityRenderState;"),
         cancellable = true
     )
     private void pingmod$hideCoveredBlockEntities(
