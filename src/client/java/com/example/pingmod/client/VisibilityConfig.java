@@ -161,8 +161,9 @@ public final class VisibilityConfig {
             }
             pendingSliderSave = false;
         } catch (IOException exception) {
+            pendingSliderSave = true;
             sliderSaveDeadline = System.nanoTime() + 5_000_000_000L;
-            PingMod.LOGGER.warn("Could not save Ping Mod settings; the selection remains active for this session.", exception);
+            PingMod.LOGGER.warn("Could not save Ping Mod settings; will retry in five seconds.", exception);
             try { Files.deleteIfExists(temporaryPath); } catch (IOException ignored) {}
         }
     }
