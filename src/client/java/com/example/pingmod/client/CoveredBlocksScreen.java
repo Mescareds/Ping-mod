@@ -124,7 +124,7 @@ public final class CoveredBlocksScreen extends Screen {
    int heapY=myy-sy+headH+gap+4*(row+gap);
    rounded(g,bx,heapY,bw,row,alpha(0xFF303030,modsAnim));
    long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaxHeapMb();
-   int percent=MemoryConfig.getHeapUsagePercent(); long usedTenths=used/1024*10+used%1024*10/1024; long maxGbLabel=max/1024;
+   int percent=(int)Math.min(100L,used*100L/max); long usedTenths=used/1024*10+used%1024*10/1024; long maxGbLabel=max/1024;
    if(heapLabel==null||heapUsed!=usedTenths||heapMax!=maxGbLabel||heapPercent!=percent){heapUsed=usedTenths;heapMax=maxGbLabel;heapPercent=percent;heapLabel=Component.literal("Heap: "+(usedTenths/10)+"."+(usedTenths%10)+" / "+maxGbLabel+" GB ("+percent+"%)");}
    g.centeredText(font,heapLabel,bx+bw/2,heapY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
   }
