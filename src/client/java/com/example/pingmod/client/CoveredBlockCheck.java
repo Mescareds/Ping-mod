@@ -33,18 +33,15 @@ public final class CoveredBlockCheck {
     }
 
     public static BlockState getCompileBlockState(RenderSectionRegion region, BlockPos pos) {
+        BlockState state = region.getBlockState(pos);
         CompileCache cache = COMPILE_CACHE.get();
-        if (cache == null) {
-            return region.getBlockState(pos);
+        if (cache != null) {
+            cache.hasCurrentPos = cache.region == region && !state.isAir();
+            if (cache.hasCurrentPos) {
+                cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
+            }
         }
-        if (cache.region != null && cache.region == region) {
-            cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
-            cache.hasCurrentPos = true;
-
-        }
-
-
-        return region.getBlockState(pos);
+        return state;
     }
 
     public static boolean isCurrentBlockCovered() {
