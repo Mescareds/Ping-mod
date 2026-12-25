@@ -20,9 +20,9 @@ public final class CoveredBlocksScreen extends Screen {
  private final List<Button> controls=new ArrayList<>();
  private final int[] rowPositions=new int[5];
  private static final Component DESCRIPTION_HEADER=Component.literal("DESCRIPTION");
- private Component ramToggleLabel, ramTargetLabel, adaptiveLabel, heapLabel;
- private boolean ramToggleState, adaptiveState;
- private int ramTarget=-1, heapPercent=-1, recommendedMaxGb;
+ private Component adaptiveLabel, heapLabel;
+ private boolean adaptiveState;
+ private int heapPercent=-1;
  private long heapUsed=-1, heapMax=-1;
  private final Component[] cachedLabels=new Component[5];
  private final boolean[] cachedLabelStates=new boolean[5];
@@ -43,7 +43,6 @@ public final class CoveredBlocksScreen extends Screen {
   "Controls mob occlusion while keeping mobs visible in spectator mode.",
   "Skips rendering supported distant particles while their simulation continues.",
   "Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.",
-  "Choose a startup heap target. Ping Mod writes an -Xmx argument to config/pingmod-memory-arguments.txt; add it to your launcher and restart Minecraft. This cannot resize the running Java heap.",
   "Automatically lowers render distance by 2 chunks at 85% heap use, then restores it by 1 chunk per 10 seconds below 65%. Off by default. This does not increase the Java heap."
  };
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}
@@ -54,7 +53,6 @@ public final class CoveredBlocksScreen extends Screen {
  }
  @Override protected void init(){
   layout();
-  recommendedMaxGb=MemoryConfig.getRecommendedMaximumGb();
   blockButton=header(b->blockOpen=!blockOpen); particleButton=header(b->particlesOpen=!particlesOpen); modsButton=header(b->modsOpen=!modsOpen);
   addRenderableWidget(blockButton);addRenderableWidget(particleButton);addRenderableWidget(modsButton);
   controls.clear();
@@ -83,7 +81,7 @@ public final class CoveredBlocksScreen extends Screen {
  @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float pt){
   int bx=x+18, bw=contentW, headH=row+7;
   int by=y+42, py=by+headH+gap+(int)(4*(row+gap)*blockAnim), myy=py+headH+gap+(int)((row+gap)*particleAnim);
-  int contentBottom=myy+headH+gap+(int)(5*(row+gap)*modsAnim), maxViewportBottom=doneY-12;
+  int contentBottom=myy+headH+gap+(int)(3*(row+gap)*modsAnim), maxViewportBottom=doneY-12;
   maxScroll=Math.max(0,contentBottom-maxViewportBottom); scrollOffset=Math.max(0,Math.min(scrollOffset,maxScroll)); int sy=scrollOffset;
   int viewportTop=y+38, viewportBottom=doneY-8;
   position(blockButton,bx,by-sy,bw,headH);blockButton.active=fullyVisible(by-sy,headH,viewportTop,viewportBottom);
@@ -104,30 +102,13 @@ public final class CoveredBlocksScreen extends Screen {
   drawSetting(g,bx,yy[4]-sy,bw,row,4,particleAnim,mx,my);
   int lithiumDrawY=myy-sy+headH+gap;if(modsAnim>.01f&&lithiumDrawY+row>viewportTop&&lithiumDrawY<viewportBottom){rounded(g,bx,lithiumDrawY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,lithiumLabel(),bx+bw/2,lithiumDrawY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));}
   if(modsAnim>.01f){
-   int memoryY=myy-sy+headH+gap+1*(row+gap);
-   if(memoryY+row>viewportTop&&memoryY<viewportBottom){
-   rounded(g,bx,memoryY,bw,row,alpha(0xFF303030,modsAnim));
-   boolean ramEnabled=MemoryConfig.isEnabled(); if(ramToggleLabel==null||ramToggleState!=ramEnabled){ramToggleState=ramEnabled;ramToggleLabel=Component.literal("Generate Startup RAM Argument: "+(ramEnabled?"ON":"OFF"));}
-   g.centeredText(font,ramToggleLabel,bx+bw/2,memoryY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
-   }
-   int sliderY=myy-sy+headH+gap+2*(row+gap);
-   if(sliderY+row>viewportTop&&sliderY<viewportBottom){
-   rounded(g,bx,sliderY,bw,row,alpha(0xFF303030,modsAnim));
-   int target=MemoryConfig.getTargetGb(); if(ramTargetLabel==null||ramTarget!=target){ramTarget=target;ramTargetLabel=Component.literal("Startup RAM Target: "+target+" GB");}
-   g.centeredText(font,ramTargetLabel,bx+bw/2,sliderY+2,alpha(0xFFFFFFFF,modsAnim));
-   int trackLeft=bx+22,trackRight=bx+bw-22,trackY=sliderY+row-6;
-   g.fill(trackLeft,trackY-1,trackRight,trackY+1,alpha(0xFF777777,modsAnim));
-   int maxGb=recommendedMaxGb;
-   int knobX=trackLeft+(trackRight-trackLeft)*(target-2)/Math.max(1,maxGb-2);
-   rounded(g,knobX-4,trackY-4,8,8,alpha(0xFFFF5555,modsAnim));
-   }
-   int adaptiveY=myy-sy+headH+gap+3*(row+gap);
+   int adaptiveY=myy-sy+headH+gap+1*(row+gap);
    if(adaptiveY+row>viewportTop&&adaptiveY<viewportBottom){
    rounded(g,bx,adaptiveY,bw,row,alpha(0xFF303030,modsAnim));
    boolean adaptive=MemoryConfig.isAdaptiveRenderDistanceEnabled(); if(adaptiveLabel==null||adaptiveState!=adaptive){adaptiveState=adaptive;adaptiveLabel=Component.literal("Automatic Render Distance: "+(adaptive?"ON":"OFF"));}
    g.centeredText(font,adaptiveLabel,bx+bw/2,adaptiveY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    }
-   int heapY=myy-sy+headH+gap+4*(row+gap);
+   int heapY=myy-sy+headH+gap+2*(row+gap);
    if(heapY+row>viewportTop&&heapY<viewportBottom){
    rounded(g,bx,heapY,bw,row,alpha(0xFF303030,modsAnim));
    long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaxHeapMb();
@@ -188,21 +169,9 @@ public final class CoveredBlocksScreen extends Screen {
    if(fullyVisible(lithiumY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,lithiumY,bw,row)){
     selected=5;LithiumToggle.toggle();return true;
    }
-   int memoryY=lithiumY+1*(row+gap);
-   if(fullyVisible(memoryY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,memoryY,bw,row)){
-    MemoryConfig.setEnabled(!MemoryConfig.isEnabled());selected=6;return true;
-   }
-   int sliderY=lithiumY+2*(row+gap);
-   if(fullyVisible(sliderY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,sliderY,bw,row)){
-    int left=bx+22,right=bx+bw-22;
-    double ratio=Math.max(0.0,Math.min(1.0,(mx-left)/(double)Math.max(1,right-left)));
-    int maxGb=MemoryConfig.getRecommendedMaximumGb();
-    MemoryConfig.setTargetGb(2+(int)Math.round(ratio*(maxGb-2)));
-    selected=6;return true;
-   }
-   int adaptiveY=lithiumY+3*(row+gap);
+   int adaptiveY=lithiumY+1*(row+gap);
    if(fullyVisible(adaptiveY,row,viewportTop,viewportBottom)&&inside(mx,my,bx,adaptiveY,bw,row)){
-    MemoryConfig.setAdaptiveRenderDistanceEnabled(!MemoryConfig.isAdaptiveRenderDistanceEnabled());selected=7;return true;
+    MemoryConfig.setAdaptiveRenderDistanceEnabled(!MemoryConfig.isAdaptiveRenderDistanceEnabled());selected=6;return true;
    }
   }
   return super.mouseClicked(event,doubleClick);
