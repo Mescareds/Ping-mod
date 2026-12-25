@@ -20,6 +20,7 @@ public final class MobOcclusionCheck {
     private static final int MAX_CACHE_ENTRIES = 1024;
     // Visible results fail open, so a longer lifetime safely reduces repeat raycasts.
     private static final long VISIBLE_CACHE_TICKS = 5;
+    private static final long STATIONARY_CLIENT_TICKS = 3;
     private static final long CACHE_PRUNE_INTERVAL_TICKS = 20;
     private static final long CACHE_ENTRY_MAX_IDLE_TICKS = 100;
     private static final Map<Entity, CachedResult> OCCLUSION_CACHE = new IdentityHashMap<>();
@@ -108,7 +109,23 @@ public final class MobOcclusionCheck {
         if (!(entity instanceof Mob mob) || level == null || mob.level() != level || mob.isRemoved()) return false;
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
-        if (cached != null) {
+        AABB bounds = mob.getBoundingBox();
+        if (cached == null) {
+            if (OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES) return false;
+            cached = new CachedResult();
+            OCCLUSION_CACHE.put(entity, cached);
+        }
+        cached.lastAccessGameTime = cachedGameTime;
+        if (cached.observedBounds == null || !bounds.equals(cached.observedBounds)) {
+            cached.observedBounds = bounds;
+            cached.lastMovementTick = clientTick;
+            cached.needsFreshCheck = true;
+            cached.fullyOccluded = false;
+            cached.hiddenBounds = null;
+        }
+        if (clientTick - cached.lastMovementTick < STATIONARY_CLIENT_TICKS) return false;
+
+        if (!cached.needsFreshCheck) {
             long age = cachedGameTime - cached.checkedGameTime;
             // Stale visible results can only cause extra rendering.
             if (!cached.fullyOccluded && age < VISIBLE_CACHE_TICKS) {
@@ -133,11 +150,9 @@ public final class MobOcclusionCheck {
         // Fail open when the shared tick budget is exhausted.
         // Never hide a mob using a result from an old camera position.
         if (cooldownTicks > 0 || checkNanosThisTick >= CHECK_BUDGET_NANOS
-                || checksThisTick >= adaptiveCheckLimit
-                || (cached == null && OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES)) {
+                || checksThisTick >= adaptiveCheckLimit) {
             return false;
         }
-        AABB bounds = mob.getBoundingBox();
         boolean fullyOccluded = false;
         // Tiny bounds cannot safely use the fixed inward face offset.
         if (bounds.maxX - bounds.minX > 0.002
@@ -149,10 +164,7 @@ public final class MobOcclusionCheck {
             fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
             checkNanosThisTick += System.nanoTime() - start;
         }
-        if (cached == null) {
-            cached = new CachedResult();
-            OCCLUSION_CACHE.put(entity, cached);
-        }
+        cached.needsFreshCheck = false;
         cached.update(cachedGameTime, clientTick, fullyOccluded, cameraX, cameraY, cameraZ, bounds);
         return fullyOccluded;
     }
@@ -231,6 +243,9 @@ public final class MobOcclusionCheck {
 
         private double cameraX, cameraY, cameraZ;
         private AABB hiddenBounds;
+        private AABB observedBounds;
+        private long lastMovementTick;
+        private boolean needsFreshCheck;
 
         private void update(long gameTime, long clientTick, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ, AABB bounds) {
             this.lastAccessGameTime = gameTime;
