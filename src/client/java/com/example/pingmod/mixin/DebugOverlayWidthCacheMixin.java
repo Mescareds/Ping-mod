@@ -17,8 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Reuses line widths between the background and text passes of one F3 column.
- * The cache is cleared for each column extraction, so it never retains stale
- * font metrics or strings from previous frames.
+ * The cache is cleared before and after each normal column extraction,
+ * releasing line strings as soon as both passes finish.
  */
 @Mixin(DebugScreenOverlay.class)
 abstract class DebugOverlayWidthCacheMixin {
@@ -27,6 +27,17 @@ abstract class DebugOverlayWidthCacheMixin {
 
     @Inject(method = "extractLines", at = @At("HEAD"))
     private void pingmod$beginLineWidthPass(
+        GuiGraphicsExtractor graphics,
+        List<String> lines,
+        boolean alignLeft,
+        int scaledScreenWidth,
+        CallbackInfo ci
+    ) {
+        pingmod$lineWidths.clear();
+    }
+
+    @Inject(method = "extractLines", at = @At("RETURN"))
+    private void pingmod$endLineWidthPass(
         GuiGraphicsExtractor graphics,
         List<String> lines,
         boolean alignLeft,
