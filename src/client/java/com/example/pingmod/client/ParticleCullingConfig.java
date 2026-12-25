@@ -59,14 +59,19 @@ public final class ParticleCullingConfig {
     public static int getDistanceChunks() { return distanceChunks; }
 
     private static void applyDistance(int value) {
-        distanceChunks = Math.max(1, Math.min(128, value));
+        applyClampedDistance(Math.max(1, Math.min(128, value)));
+    }
+
+    private static void applyClampedDistance(int value) {
+        distanceChunks = value;
         double blocks = distanceChunks * 16.0;
         distanceSquared = blocks * blocks;
     }
 
     public static void setDistanceChunks(int value) {
-        if (distanceChunks == Math.max(1, Math.min(128, value))) return;
-        applyDistance(value);
+        int clamped = Math.max(1, Math.min(128, value));
+        if (distanceChunks == clamped) return;
+        applyClampedDistance(clamped);
         save();
     }
 
