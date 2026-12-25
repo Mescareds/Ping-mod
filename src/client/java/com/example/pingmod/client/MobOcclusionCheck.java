@@ -87,7 +87,8 @@ public final class MobOcclusionCheck {
         clientTick++;
 
         if (OCCLUSION_CACHE.isEmpty()) return;
-        if (lastPruneGameTime != Long.MIN_VALUE && gameTime - lastPruneGameTime < CACHE_PRUNE_INTERVAL_TICKS) return;
+        long pruneInterval = OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES ? 5 : CACHE_PRUNE_INTERVAL_TICKS;
+        if (lastPruneGameTime != Long.MIN_VALUE && gameTime - lastPruneGameTime < pruneInterval) return;
         OCCLUSION_CACHE.entrySet().removeIf(entry -> {
             CachedResult result = entry.getValue();
             if (entry.getKey().isRemoved()
