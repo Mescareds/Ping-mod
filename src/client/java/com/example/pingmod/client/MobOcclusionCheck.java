@@ -12,6 +12,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 public final class MobOcclusionCheck {
     private static final AtomicBoolean FAILED = new AtomicBoolean();
@@ -164,6 +165,7 @@ public final class MobOcclusionCheck {
     }
 
     private static boolean checkFullyOccluded(Mob mob, Level level, Vec3 camera, AABB bounds) {
+        CollisionContext context = CollisionContext.of(mob);
         double centerX = (bounds.minX + bounds.maxX) * 0.5;
         double centerY = (bounds.minY + bounds.maxY) * 0.5;
         double centerZ = (bounds.minZ + bounds.maxZ) * 0.5;
@@ -176,11 +178,11 @@ public final class MobOcclusionCheck {
 
         if (absX >= absY && absX >= absZ) {
             double x = dx < 0 ? bounds.minX + 0.001 : bounds.maxX - 0.001;
-            if (!isRayBlocked(level, mob, camera, new Vec3(x, centerY, centerZ))) return false;
+            if (!isRayBlocked(level, context, camera, new Vec3(x, centerY, centerZ))) return false;
             for (double ySample : EDGE_SAMPLE_POINTS) {
                 double yTarget = lerp(bounds.minY, bounds.maxY, ySample);
                 for (double zSample : EDGE_SAMPLE_POINTS) {
-                    if (!isRayBlocked(level, mob, camera, new Vec3(
+                    if (!isRayBlocked(level, context, camera, new Vec3(
                         x,
                         yTarget,
                         lerp(bounds.minZ, bounds.maxZ, zSample)))) return false;
@@ -188,22 +190,22 @@ public final class MobOcclusionCheck {
             }
         } else if (absY >= absZ) {
             double y = dy < 0 ? bounds.minY + 0.001 : bounds.maxY - 0.001;
-            if (!isRayBlocked(level, mob, camera, new Vec3(centerX, y, centerZ))) return false;
+            if (!isRayBlocked(level, context, camera, new Vec3(centerX, y, centerZ))) return false;
             for (double xSample : EDGE_SAMPLE_POINTS) {
                 double xTarget = lerp(bounds.minX, bounds.maxX, xSample);
                 for (double zSample : EDGE_SAMPLE_POINTS) {
-                    if (!isRayBlocked(level, mob, camera, new Vec3(
+                    if (!isRayBlocked(level, context, camera, new Vec3(
                         xTarget, y,
                         lerp(bounds.minZ, bounds.maxZ, zSample)))) return false;
                 }
             }
         } else {
             double z = dz < 0 ? bounds.minZ + 0.001 : bounds.maxZ - 0.001;
-            if (!isRayBlocked(level, mob, camera, new Vec3(centerX, centerY, z))) return false;
+            if (!isRayBlocked(level, context, camera, new Vec3(centerX, centerY, z))) return false;
             for (double xSample : EDGE_SAMPLE_POINTS) {
                 double xTarget = lerp(bounds.minX, bounds.maxX, xSample);
                 for (double ySample : EDGE_SAMPLE_POINTS) {
-                    if (!isRayBlocked(level, mob, camera, new Vec3(
+                    if (!isRayBlocked(level, context, camera, new Vec3(
                         xTarget,
                         lerp(bounds.minY, bounds.maxY, ySample),
                         z))) return false;
@@ -214,7 +216,7 @@ public final class MobOcclusionCheck {
         return true;
     }
 
-    private static boolean isRayBlocked(Level level, Entity context, Vec3 start, Vec3 end) {
+    private static boolean isRayBlocked(Level level, CollisionContext context, Vec3 start, Vec3 end) {
         BlockHitResult hit = level.clip(new ClipContext(
             start,
             end,
