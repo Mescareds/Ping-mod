@@ -163,7 +163,8 @@ public final class MobOcclusionCheck {
                 && !bounds.contains(cameraX, cameraY, cameraZ)) {
             checksThisTick++;
             long start = System.nanoTime();
-            fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
+            fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds,
+                    start + (CHECK_BUDGET_NANOS - checkNanosThisTick));
             checkNanosThisTick += System.nanoTime() - start;
         }
         cached.needsFreshCheck = false;
@@ -171,7 +172,7 @@ public final class MobOcclusionCheck {
         return fullyOccluded;
     }
 
-    private static boolean checkFullyOccluded(Mob mob, Level level, Vec3 camera, AABB bounds) {
+    private static boolean checkFullyOccluded(Mob mob, Level level, Vec3 camera, AABB bounds, long deadline) {
         CollisionContext context = CollisionContext.of(mob);
         double centerX = (bounds.minX + bounds.maxX) * 0.5;
         double centerY = (bounds.minY + bounds.maxY) * 0.5;
@@ -185,11 +186,11 @@ public final class MobOcclusionCheck {
 
         if (absX >= absY && absX >= absZ) {
             double x = dx < 0 ? bounds.minX + 0.001 : bounds.maxX - 0.001;
-            if (!isRayBlocked(level, context, camera, new Vec3(x, centerY, centerZ))) return false;
+            if (System.nanoTime() - deadline >= 0 || !isRayBlocked(level, context, camera, new Vec3(x, centerY, centerZ))) return false;
             for (double ySample : EDGE_SAMPLE_POINTS) {
                 double yTarget = lerp(bounds.minY, bounds.maxY, ySample);
                 for (double zSample : EDGE_SAMPLE_POINTS) {
-                    if (!isRayBlocked(level, context, camera, new Vec3(
+                    if (System.nanoTime() - deadline >= 0 || !isRayBlocked(level, context, camera, new Vec3(
                         x,
                         yTarget,
                         lerp(bounds.minZ, bounds.maxZ, zSample)))) return false;
@@ -197,22 +198,22 @@ public final class MobOcclusionCheck {
             }
         } else if (absY >= absZ) {
             double y = dy < 0 ? bounds.minY + 0.001 : bounds.maxY - 0.001;
-            if (!isRayBlocked(level, context, camera, new Vec3(centerX, y, centerZ))) return false;
+            if (System.nanoTime() - deadline >= 0 || !isRayBlocked(level, context, camera, new Vec3(centerX, y, centerZ))) return false;
             for (double xSample : EDGE_SAMPLE_POINTS) {
                 double xTarget = lerp(bounds.minX, bounds.maxX, xSample);
                 for (double zSample : EDGE_SAMPLE_POINTS) {
-                    if (!isRayBlocked(level, context, camera, new Vec3(
+                    if (System.nanoTime() - deadline >= 0 || !isRayBlocked(level, context, camera, new Vec3(
                         xTarget, y,
                         lerp(bounds.minZ, bounds.maxZ, zSample)))) return false;
                 }
             }
         } else {
             double z = dz < 0 ? bounds.minZ + 0.001 : bounds.maxZ - 0.001;
-            if (!isRayBlocked(level, context, camera, new Vec3(centerX, centerY, z))) return false;
+            if (System.nanoTime() - deadline >= 0 || !isRayBlocked(level, context, camera, new Vec3(centerX, centerY, z))) return false;
             for (double xSample : EDGE_SAMPLE_POINTS) {
                 double xTarget = lerp(bounds.minX, bounds.maxX, xSample);
                 for (double ySample : EDGE_SAMPLE_POINTS) {
-                    if (!isRayBlocked(level, context, camera, new Vec3(
+                    if (System.nanoTime() - deadline >= 0 || !isRayBlocked(level, context, camera, new Vec3(
                         xTarget,
                         lerp(bounds.minY, bounds.maxY, ySample),
                         z))) return false;
