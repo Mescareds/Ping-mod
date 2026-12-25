@@ -28,6 +28,8 @@ abstract class DebugOverlayWidthCacheMixin {
     private final int[] pingmod$widths = new int[pingmod$CAPACITY];
     @Unique
     private int pingmod$count;
+    @Unique
+    private int pingmod$readIndex;
 
     @Inject(method = "extractLines", at = @At("HEAD"))
     private void pingmod$beginLineWidthPass(
@@ -39,6 +41,7 @@ abstract class DebugOverlayWidthCacheMixin {
     ) {
         Arrays.fill(this.pingmod$lines, 0, this.pingmod$count, null);
         this.pingmod$count = 0;
+        this.pingmod$readIndex = 0;
     }
 
     @Inject(method = "extractLines", at = @At("RETURN"))
@@ -51,19 +54,14 @@ abstract class DebugOverlayWidthCacheMixin {
     ) {
         Arrays.fill(this.pingmod$lines, 0, this.pingmod$count, null);
         this.pingmod$count = 0;
+        this.pingmod$readIndex = 0;
     }
 
     @Redirect(
         method = "extractLines",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/Font;width(Ljava/lang/String;)I"
-        )
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;width(Ljava/lang/String;)I", ordinal = 0)
     )
-    private int pingmod$reuseLineWidth(Font font, String line) {
-        for (int i = 0; i < this.pingmod$count; i++) {
-            if (line == this.pingmod$lines[i]) return this.pingmod$widths[i];
-        }
+    private int pingmod$recordLineWidth(Font font, String line) {
         int width = font.width(line);
         if (this.pingmod$count < pingmod$CAPACITY) {
             int index = this.pingmod$count++;
@@ -71,5 +69,20 @@ abstract class DebugOverlayWidthCacheMixin {
             this.pingmod$widths[index] = width;
         }
         return width;
+    }
+
+    @Redirect(
+        method = "extractLines",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;width(Ljava/lang/String;)I", ordinal = 1)
+    )
+    private int pingmod$reuseLineWidth(Font font, String line) {
+        int index = this.pingmod$readIndex;
+        if (index < this.pingmod$count && this.pingmod$lines[index] == line) {
+            this.pingmod$readIndex = index + 1;
+            return this.pingmod$widths[index];
+        }
+        // Unexpected ordering or capacity overflow: use vanilla calculation.
+        this.pingmod$readIndex = this.pingmod$count;
+        return font.width(line);
     }
 }
