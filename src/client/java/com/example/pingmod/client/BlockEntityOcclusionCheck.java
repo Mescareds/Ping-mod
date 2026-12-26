@@ -3,6 +3,7 @@ package com.example.pingmod.client;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.Level;
@@ -10,51 +11,46 @@ import net.minecraft.world.level.Level;
 public final class BlockEntityOcclusionCheck {
     // This cache resets every tick; cap unusually dense single-tick scenes.
     private static final int MAX_CACHE_ENTRIES_PER_TICK = 512;
-    private static final ThreadLocal<OcclusionCache> OCCLUSION_CACHE =
-        ThreadLocal.withInitial(OcclusionCache::new);
+    // Only the client thread owns these references. Other threads render normally.
     private static Level currentLevel;
-    private static volatile long clientTick;
+    private static OcclusionCache cache;
 
     private BlockEntityOcclusionCheck() {
     }
 
-    /** Releases per-thread cache storage when a client world is unloaded. */
     public static void clearCache() {
-        OCCLUSION_CACHE.remove();
         currentLevel = null;
-        clientTick++;
+        cache = null;
     }
 
-    /** Releases the calling thread's cache when the client world changes. */
     public static void updateContext(Level level) {
-        // Release this thread's cached world and block entities on world changes,
-        // including disconnects while the feature remains enabled.
         if (currentLevel != level) {
-            OCCLUSION_CACHE.remove();
+            cache = null;
             currentLevel = level;
+        } else if (cache != null && !cache.results.isEmpty()) {
+            // Expire entries even when no block entities render in the next tick.
+            cache.results.clear();
         }
-        clientTick++;
     }
 
     public static boolean isFullyOccluded(BlockEntity blockEntity) {
-        Level level = blockEntity.getLevel();
+        if (!Minecraft.getInstance().isSameThread()) return false;
+        Level level = currentLevel;
+        if (level == null || blockEntity.getLevel() != level || blockEntity.isRemoved()) return false;
+
+        OcclusionCache active = cache;
+        if (active == null) {
+            active = new OcclusionCache();
+            cache = active;
+        }
+        Boolean cached = active.results.get(blockEntity);
+        if (cached != null) return cached;
+
         BlockPos pos = blockEntity.getBlockPos();
-        if (level == null || pos == null) {
-            return false;
-        }
-
-        OcclusionCache cache = OCCLUSION_CACHE.get();
-        cache.beginTick(level, clientTick);
-        Boolean cached = cache.results.get(blockEntity);
-        if (cached != null) {
-            return cached;
-        }
-
-        boolean fullyOccluded = checkFullyOccluded(level, pos, cache.neighbor);
-        // Keep existing hot entries when the cap is reached; clearing the whole map
-        // would make a dense scene recompute every block entity on every frame.
-        if (cache.results.size() < MAX_CACHE_ENTRIES_PER_TICK) {
-            cache.results.put(blockEntity, fullyOccluded);
+        if (pos == null) return false;
+        boolean fullyOccluded = checkFullyOccluded(level, pos, active.neighbor);
+        if (active.results.size() < MAX_CACHE_ENTRIES_PER_TICK) {
+            active.results.put(blockEntity, fullyOccluded);
         }
         return fullyOccluded;
     }
@@ -87,15 +83,5 @@ public final class BlockEntityOcclusionCheck {
     private static final class OcclusionCache {
         private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
         private final Map<BlockEntity, Boolean> results = new IdentityHashMap<>();
-        private Level level;
-        private long tick = Long.MIN_VALUE;
-
-        private void beginTick(Level level, long tick) {
-            if (this.level != level || this.tick != tick) {
-                if (!this.results.isEmpty()) this.results.clear();
-                this.level = level;
-                this.tick = tick;
-            }
-        }
     }
 }
