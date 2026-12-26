@@ -145,10 +145,9 @@ public final class CoveredBlockCheck {
                 java.util.Arrays.fill(this.solidRender, (byte) 0);
             }
 
-            BlockPos origin = sectionPos.origin();
-            this.minX = origin.getX();
-            this.minY = origin.getY();
-            this.minZ = origin.getZ();
+            this.minX = sectionPos.minBlockX();
+            this.minY = sectionPos.minBlockY();
+            this.minZ = sectionPos.minBlockZ();
 
         }
 
