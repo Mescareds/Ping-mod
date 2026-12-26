@@ -16,7 +16,6 @@
     "sodium": "*"
   },
   "mixins": [
-    "pingmod.mixins.json",
     {
       "config": "pingmod.client.mixins.json",
       "environment": "client"

@@ -22,9 +22,7 @@
     "ParticleCullingMixin",
     "accessor.OptionsSubScreenAccessor",
     "VideoSettingsScreenMixin",
-    "DebugOverlayWidthCacheMixin",
-    "GuiSnapshotMixin",
-    "HudEffectSortCacheMixin"
+    "GuiSnapshotMixin"
   ],
   "injectors": {
     "defaultRequire": 1
