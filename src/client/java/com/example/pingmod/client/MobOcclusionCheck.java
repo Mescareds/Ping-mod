@@ -25,7 +25,8 @@ public final class MobOcclusionCheck {
     private static final long CACHE_PRUNE_INTERVAL_TICKS = 20;
     private static final long CACHE_ENTRY_MAX_IDLE_TICKS = 100;
     private static final Map<Entity, CachedResult> OCCLUSION_CACHE = new IdentityHashMap<>();
-    private static Level cachedLevel;
+    // Null while spectating, disconnected, disabled or after a check failure.
+    private static volatile Level cachedLevel;
     private static Vec3 cachedCamera;
     private static long cachedGameTime = Long.MIN_VALUE;
     private static long clientTick;
@@ -38,10 +39,6 @@ public final class MobOcclusionCheck {
     private static int cooldownTicks;
 
     private MobOcclusionCheck() {
-    }
-
-    public static boolean hasFailed() {
-        return FAILED.get();
     }
 
     public static boolean disableAfterFailure() {
@@ -58,8 +55,8 @@ public final class MobOcclusionCheck {
     }
 
     public static void clearCache() {
-        OCCLUSION_CACHE.clear();
         cachedLevel = null;
+        OCCLUSION_CACHE.clear();
         cachedCamera = null;
         cachedGameTime = Long.MIN_VALUE;
         lastPruneGameTime = Long.MIN_VALUE;
@@ -71,7 +68,7 @@ public final class MobOcclusionCheck {
 
     /** Updates shared world/tick context once, outside the per-entity render hot path. */
     public static void updateContext(Minecraft client) {
-        if (hasFailed()) return;
+        if (FAILED.get()) return;
         Level level = client.level;
         if (client.player == null || client.player.isSpectator() || level == null) {
             if (cachedLevel != null) clearCache();
@@ -100,14 +97,8 @@ public final class MobOcclusionCheck {
         if (OCCLUSION_CACHE.isEmpty()) return;
         long pruneInterval = OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES ? 5 : CACHE_PRUNE_INTERVAL_TICKS;
         if (lastPruneGameTime != Long.MIN_VALUE && gameTime - lastPruneGameTime < pruneInterval) return;
-        OCCLUSION_CACHE.entrySet().removeIf(entry -> {
-            CachedResult result = entry.getValue();
-            if (entry.getKey().isRemoved()
-                    || gameTime - result.lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS) {
-                return true;
-            }
-            return false;
-        });
+        OCCLUSION_CACHE.entrySet().removeIf(entry -> entry.getKey().isRemoved()
+            || gameTime - entry.getValue().lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
         lastPruneGameTime = gameTime;
     }
 
@@ -135,18 +126,17 @@ public final class MobOcclusionCheck {
             long age = cachedGameTime - cached.checkedGameTime;
             // Stale visible results can only cause extra rendering.
             if (!cached.fullyOccluded && age < VISIBLE_CACHE_TICKS) {
-                cached.lastAccessGameTime = cachedGameTime;
                 return false;
             }
             // At most one full check per mob per tick; invalid hidden results render normally.
             if (age == 0) {
-                cached.lastAccessGameTime = cachedGameTime;
                 if (cached.checkedClientTick == clientTick
                         && cached.matchesCamera(cameraX, cameraY, cameraZ)) {
                     return true;
                 }
-                // Do not resurrect an invalidated hidden result later in this tick.
-                cached.fullyOccluded = false;
+                // Render for the rest of this tick. A camera mismatch is not a
+                // confirmed visible result and must not start a five-tick cache.
+                cached.checkedClientTick = -1;
                 return false;
             }
         }
@@ -257,7 +247,6 @@ public final class MobOcclusionCheck {
         private boolean needsFreshCheck;
 
         private void update(long gameTime, long clientTick, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ) {
-            this.lastAccessGameTime = gameTime;
             this.checkedGameTime = gameTime;
             this.checkedClientTick = clientTick;
             this.fullyOccluded = fullyOccluded;

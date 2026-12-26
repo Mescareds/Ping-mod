@@ -35,9 +35,6 @@ public class PingModClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(clientInstance -> {
             VisibilityConfig.flushPendingSliderSave(false);
             ParticleCullingConfig.flushPendingSave(false);
-            boolean hasPlayer = clientInstance.player != null;
-            boolean spectator = hasPlayer && clientInstance.player.isSpectator();
-            VisibilityConfig.updateRenderContext(hasPlayer, spectator);
             // Avoid maintaining visibility caches on every tick when their
             // optional render filters are disabled. Clear only on the transition
             // to OFF so the disabled path stays allocation- and scan-free.
@@ -57,7 +54,9 @@ public class PingModClient implements ClientModInitializer {
             }
             blockEntityCullingWasEnabled = blockEntityCullingEnabled;
 
-            ParticleCullingConfig.updatePlayerPosition(clientInstance);
+            if (ParticleCullingConfig.isEnabled()) {
+                ParticleCullingConfig.updatePlayerPosition(clientInstance);
+            }
             MemoryConfig.updateAdaptiveRenderDistance(clientInstance);
         });
 

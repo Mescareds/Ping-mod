@@ -8,37 +8,34 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
 @Mixin(EntityRenderDispatcher.class)
 abstract class MobRenderMixin {
-    @Inject(
+    @ModifyReturnValue(
         method = "shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDDF)Z",
-        at = @At("RETURN"),
-        cancellable = true
+        at = @At("RETURN")
     )
-    private void pingmod$hideOccludedMobs(
+    private boolean pingmod$hideOccludedMobs(
+        boolean visible,
         Entity entity,
         Frustum frustum,
         double cameraX,
         double cameraY,
         double cameraZ,
-        float partialTicks,
-        CallbackInfoReturnable<Boolean> cir
+        float partialTicks
     ) {
-        if (!VisibilityConfig.shouldFilterCoveredMobs() || !cir.getReturnValue() || MobOcclusionCheck.hasFailed()) {
-            return;
+        if (!visible || !VisibilityConfig.isMobOcclusionEnabled()) {
+            return visible;
         }
 
         try {
-            if (MobOcclusionCheck.isFullyOccluded(entity, cameraX, cameraY, cameraZ)) {
-                cir.setReturnValue(false);
-            }
+            return !MobOcclusionCheck.isFullyOccluded(entity, cameraX, cameraY, cameraZ);
         } catch (RuntimeException exception) {
             if (MobOcclusionCheck.disableAfterFailure()) {
                 PingMod.LOGGER.warn("Mob occlusion check failed; disabling mob occlusion for this session and rendering mobs normally.", exception);
             }
+            return visible;
         }
     }
 }

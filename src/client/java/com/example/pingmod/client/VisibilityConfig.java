@@ -21,8 +21,6 @@ public final class VisibilityConfig {
     private static volatile boolean blockEntityCullingEnabled = false;
     private static volatile boolean mobOcclusionEnabled = false;
     private static volatile boolean leafCullingEnabled = false;
-    private static volatile boolean playerPresent;
-    private static volatile boolean spectator;
     private static Path configPath;
     private static boolean pendingSliderSave;
     private static long sliderSaveDeadline;
@@ -85,14 +83,6 @@ public final class VisibilityConfig {
             updateRenderers();
             save();
         }
-    }
-    public static boolean shouldFilterCoveredMobs() {
-        return mobOcclusionEnabled && playerPresent && !spectator;
-    }
-
-    public static void updateRenderContext(boolean hasPlayer, boolean isSpectator) {
-        playerPresent = hasPlayer;
-        spectator = isSpectator;
     }
 
     public static void setSixFaceBlockCheckEnabled(boolean value) {
