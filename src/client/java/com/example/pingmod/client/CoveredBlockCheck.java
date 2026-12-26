@@ -36,7 +36,8 @@ public final class CoveredBlockCheck {
         BlockState state = region.getBlockState(pos);
         CompileCache cache = COMPILE_CACHE.get();
         if (cache != null) {
-            cache.hasCurrentPos = cache.region == region && !state.isAir();
+            // Vanilla SectionCompiler skips air before reaching the render-shape hook.
+            cache.hasCurrentPos = cache.region == region;
             if (cache.hasCurrentPos) {
                 cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
             }
