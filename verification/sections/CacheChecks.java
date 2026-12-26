@@ -6,8 +6,12 @@ import java.util.Random;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.lang.management.ManagementFactory;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -21,6 +25,7 @@ final class CacheChecks {
         checkBorderCenters();
         checkParallelBuilds();
         checkPartialFaces();
+        checkCollidingPairs();
         checkCancellation();
         checkNesting();
     }
@@ -46,6 +51,48 @@ final class CacheChecks {
             CoveredBlockCheck.endCompile();
         }
         System.out.println("PASS 4096 interior and 1736 border centers at a negative section origin");
+    }
+
+    private static void checkCollidingPairs() {
+        var slab = Blocks.STONE_SLAB.defaultBlockState();
+        var candidates = new BlockState[128];
+        BlockState first = null, second = null;
+        for (var block : BuiltInRegistries.BLOCK) {
+            var state = block.defaultBlockState();
+            if (!state.isSolidRender() || !state.canOcclude() || !Block.shouldRenderFace(state, slab, Direction.EAST)) continue;
+            int key = System.identityHashCode(state) & 127;
+            if (candidates[key] != null) {
+                first = candidates[key];
+                second = state;
+                break;
+            }
+            candidates[key] = state;
+        }
+        check(first != null && second != null && first != second, "missing collision case");
+        var region = new Region(new Snapshot());
+        region.snapshot.fill(STONE, STONE);
+        var a = BASE.origin().offset(2, 2, 2);
+        var b = BASE.origin().offset(6, 2, 2);
+        region.snapshot.states[id(a)] = first;
+        region.snapshot.states[id(b)] = second;
+        region.snapshot.states[id(a.east())] = region.snapshot.states[id(b.east())] = slab;
+        CoveredBlockCheck.beginCompile(region, BASE, true, true);
+        try {
+            var bean = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+            for (int round = 0; round < 2; round++) {
+                long start = bean.getCurrentThreadAllocatedBytes();
+                for (int i = 0; i < 50000; i++) {
+                    check(!CoveredBlockCheck.canSkipModel(region, a, first, MODELS), "first visible face");
+                    check(!CoveredBlockCheck.canSkipModel(region, b, second, MODELS), "second visible face");
+                }
+                long bytes = bean.getCurrentThreadAllocatedBytes() - start;
+                if (round == 1 && bean.isThreadAllocatedMemoryEnabled()) {
+                    System.out.println("MEASURE 100000 alternating face checks with a shared slot, bytes=" + bytes);
+                }
+            }
+        } finally {
+            CoveredBlockCheck.endCompile();
+        }
     }
 
     private static void checkPartialFaces() {

@@ -282,6 +282,11 @@ public final class CoveredBlockCheck {
                 visible = new byte[PAIR_SLOTS];
             }
             int slot = (31 * System.identityHashCode(center) + System.identityHashCode(neighbor)) & (PAIR_SLOTS - 1);
+            // Two frequent pairs can hash to the same slot. Give the second
+            // pair one alternative without growing the table or probing a chain.
+            if (centers[slot] != null && (centers[slot] != center || neighbors[slot] != neighbor)) {
+                slot = (slot + 1) & (PAIR_SLOTS - 1);
+            }
             int bit = 1 << face.ordinal();
             boolean match = centers[slot] == center && neighbors[slot] == neighbor;
             if (match && (visible[slot] & bit) != 0) return false;
