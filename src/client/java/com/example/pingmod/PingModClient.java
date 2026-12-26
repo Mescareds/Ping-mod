@@ -28,9 +28,13 @@ public class PingModClient implements ClientModInitializer {
         ParticleCullingConfig.load(client);
         MemoryConfig.load(client);
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(instance -> VisibilityConfig.flushPendingSliderSave(true));
+        ClientLifecycleEvents.CLIENT_STOPPING.register(instance -> {
+            VisibilityConfig.flushPendingSliderSave(true);
+            ParticleCullingConfig.flushPendingSave(true);
+        });
         ClientTickEvents.END_CLIENT_TICK.register(clientInstance -> {
             VisibilityConfig.flushPendingSliderSave(false);
+            ParticleCullingConfig.flushPendingSave(false);
             boolean hasPlayer = clientInstance.player != null;
             boolean spectator = hasPlayer && clientInstance.player.isSpectator();
             VisibilityConfig.updateRenderContext(hasPlayer, spectator);
@@ -58,7 +62,10 @@ public class PingModClient implements ClientModInitializer {
         });
 
         ScreenEvents.AFTER_INIT.register((clientInstance, screen, scaledWidth, scaledHeight) -> {
-            ScreenEvents.remove(screen).register(removed -> VisibilityConfig.flushPendingSliderSave(true));
+            ScreenEvents.remove(screen).register(removed -> {
+                VisibilityConfig.flushPendingSliderSave(true);
+                ParticleCullingConfig.flushPendingSave(true);
+            });
             if (!(screen instanceof TitleScreen)) {
                 return;
             }

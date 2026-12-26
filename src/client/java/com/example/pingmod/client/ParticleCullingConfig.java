@@ -23,6 +23,12 @@ public final class ParticleCullingConfig {
     // One immutable snapshot is published per tick; each particle needs only one volatile read.
     private static volatile PlayerPosition playerPosition;
     private static Path configPath;
+    private static boolean pendingSave;
+    private static long saveDeadline;
+
+    public static void flushPendingSave(boolean force) {
+        if (pendingSave && (force || System.nanoTime() - saveDeadline >= 0)) save();
+    }
 
     private ParticleCullingConfig() {
     }
@@ -72,7 +78,8 @@ public final class ParticleCullingConfig {
         int clamped = Math.max(1, Math.min(128, value));
         if (distanceChunks == clamped) return;
         applyClampedDistance(clamped);
-        save();
+        pendingSave = true;
+        saveDeadline = System.nanoTime() + 1_000_000_000L;
     }
 
     /** Refreshes the player position once per tick for the per-particle hot path. */
@@ -139,7 +146,10 @@ public final class ParticleCullingConfig {
             } catch (AtomicMoveNotSupportedException exception) {
                 Files.move(temporaryPath, configPath, StandardCopyOption.REPLACE_EXISTING);
             }
+            pendingSave = false;
         } catch (IOException exception) {
+            pendingSave = true;
+            saveDeadline = System.nanoTime() + 5_000_000_000L;
             try {
                 Files.deleteIfExists(temporaryPath);
             } catch (IOException ignored) {
