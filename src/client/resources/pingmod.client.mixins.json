@@ -10,8 +10,7 @@
     "BlockEntityRenderMixin",
     "ParticleCullingMixin",
     "accessor.OptionsSubScreenAccessor",
-    "VideoSettingsScreenMixin",
-    "ClientEntityTrackingMixin"
+    "VideoSettingsScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

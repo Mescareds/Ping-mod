@@ -88,6 +88,10 @@ public final class ParticleCullingConfig {
         saveDeadline = System.nanoTime() + 1_000_000_000L;
     }
 
+    public static void clearPlayerPosition() {
+        playerPosition = null;
+    }
+
     /** Refreshes the player position once per tick for the per-particle hot path. */
     public static void updatePlayerPosition(Minecraft client) {
         Vec3 position = enabled && client.player != null ? client.player.position() : null;

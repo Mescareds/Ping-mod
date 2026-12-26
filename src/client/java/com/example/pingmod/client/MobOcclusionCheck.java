@@ -28,9 +28,8 @@ public final class MobOcclusionCheck {
     // Null while spectating, disconnected, disabled or after a check failure.
     private static Level cachedLevel;
     private static Vec3 cachedCamera;
-    private static long cachedGameTime = Long.MIN_VALUE;
     private static long clientTick;
-    private static long lastPruneGameTime = Long.MIN_VALUE;
+    private static long lastPruneTick;
     private static final int MAX_CHECKS_PER_TICK = 24;
     private static int checksThisTick;
     private static final long CHECK_BUDGET_NANOS = 500_000L;
@@ -58,8 +57,8 @@ public final class MobOcclusionCheck {
         cachedLevel = null;
         OCCLUSION_CACHE.clear();
         cachedCamera = null;
-        cachedGameTime = Long.MIN_VALUE;
-        lastPruneGameTime = Long.MIN_VALUE;
+        clientTick = 0;
+        lastPruneTick = 0;
         checksThisTick = 0;
         checkNanosThisTick = 0;
         adaptiveCheckLimit = MAX_CHECKS_PER_TICK;
@@ -74,73 +73,64 @@ public final class MobOcclusionCheck {
             if (cachedLevel != null) clearCache();
             return;
         }
-        long gameTime = level.getGameTime();
-        if (cachedLevel != level || (cachedGameTime != Long.MIN_VALUE && gameTime < cachedGameTime)) {
+        if (cachedLevel != level) {
             clearCache();
             cachedLevel = level;
         }
-        if (cachedGameTime != gameTime) {
-            if (cooldownTicks > 0) {
-                cooldownTicks--;
-            } else if (checkNanosThisTick >= CHECK_BUDGET_NANOS) {
-                adaptiveCheckLimit = Math.max(1, adaptiveCheckLimit / 2);
-                if (adaptiveCheckLimit == 1) cooldownTicks = 4;
-            } else if (checksThisTick > 0) {
-                adaptiveCheckLimit = Math.min(MAX_CHECKS_PER_TICK, adaptiveCheckLimit + 1);
-            }
-            checksThisTick = 0;
-            checkNanosThisTick = 0;
-        }
-        cachedGameTime = gameTime;
+
+        // Server clock corrections must not stall cache expiry or the raycast budget.
         clientTick++;
+        if (cooldownTicks > 0) {
+            cooldownTicks--;
+        } else if (checkNanosThisTick >= CHECK_BUDGET_NANOS) {
+            adaptiveCheckLimit = Math.max(1, adaptiveCheckLimit / 2);
+            if (adaptiveCheckLimit == 1) cooldownTicks = 4;
+        } else if (checksThisTick > 0) {
+            adaptiveCheckLimit = Math.min(MAX_CHECKS_PER_TICK, adaptiveCheckLimit + 1);
+        }
+        checksThisTick = 0;
+        checkNanosThisTick = 0;
 
         if (OCCLUSION_CACHE.isEmpty()) return;
         long pruneInterval = OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES ? 5 : CACHE_PRUNE_INTERVAL_TICKS;
-        if (lastPruneGameTime != Long.MIN_VALUE && gameTime - lastPruneGameTime < pruneInterval) return;
+        if (clientTick - lastPruneTick < pruneInterval) return;
         OCCLUSION_CACHE.entrySet().removeIf(entry -> entry.getKey().isRemoved()
-            || gameTime - entry.getValue().lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
-        lastPruneGameTime = gameTime;
+            || clientTick - entry.getValue().lastAccessTick >= CACHE_ENTRY_MAX_IDLE_TICKS);
+        lastPruneTick = clientTick;
     }
 
     public static boolean isFullyOccluded(Entity entity, double cameraX, double cameraY, double cameraZ) {
         // A renderer may ask from a worker. Never read the client map or raycast there.
-        if (!(entity instanceof Mob mob) || !Minecraft.getInstance().isSameThread()) return false;
+        if (!(entity instanceof Mob mob)) return false;
+        Minecraft client = Minecraft.getInstance();
+        if (!client.isSameThread()) return false;
         Level level = cachedLevel;
-        if (level == null || mob.level() != level || mob.isRemoved()) return false;
+        if (level == null || client.level != level || mob.level() != level || mob.isRemoved()) return false;
+        // An outline or leash can be visible even when the entire body is covered.
+        if (client.shouldEntityAppearGlowing(mob) || mob.isLeashed()) return false;
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
-        AABB bounds = mob.getBoundingBox();
         if (cached == null) {
             if (OCCLUSION_CACHE.size() >= MAX_CACHE_ENTRIES) return false;
             cached = new CachedResult();
             OCCLUSION_CACHE.put(entity, cached);
         }
-        cached.lastAccessGameTime = cachedGameTime;
-        if (cached.observedBounds == null || !bounds.equals(cached.observedBounds)) {
+        cached.lastAccessTick = clientTick;
+        AABB bounds = mob.getBoundingBox();
+        if (!bounds.equals(cached.observedBounds)) {
             cached.observedBounds = bounds;
-            cached.lastMovementTick = clientTick;
-            cached.needsFreshCheck = true;
-            cached.fullyOccluded = false;
+            cached.nextCheckTick = clientTick + STATIONARY_CLIENT_TICKS;
+            cached.hiddenFrom = null;
+            return false;
         }
-        if (clientTick - cached.lastMovementTick < STATIONARY_CLIENT_TICKS) return false;
 
-        if (!cached.needsFreshCheck) {
-            long age = cachedGameTime - cached.checkedGameTime;
-            // Stale visible results can only cause extra rendering.
-            if (!cached.fullyOccluded && age < VISIBLE_CACHE_TICKS) {
-                return false;
-            }
-            // At most one full check per mob per tick; invalid hidden results render normally.
-            if (age == 0) {
-                if (cached.checkedClientTick == clientTick
-                        && cached.matchesCamera(cameraX, cameraY, cameraZ)) {
-                    return true;
-                }
-                // Render for the rest of this tick. A camera mismatch is not a
-                // confirmed visible result and must not start a five-tick cache.
-                cached.checkedClientTick = -1;
-                return false;
-            }
+        if (clientTick < cached.nextCheckTick) {
+            Vec3 camera = cached.hiddenFrom;
+            if (camera == null) return false;
+            if (camera.x == cameraX && camera.y == cameraY && camera.z == cameraZ) return true;
+            // Once the camera moves, stay visible until next tick even if it moves back.
+            cached.hiddenFrom = null;
+            return false;
         }
 
         // Fail open when the shared tick budget is exhausted.
@@ -165,8 +155,8 @@ public final class MobOcclusionCheck {
             fullyOccluded = checkFullyOccluded(mob, level, camera, bounds);
             checkNanosThisTick += System.nanoTime() - start;
         }
-        cached.needsFreshCheck = false;
-        cached.update(cachedGameTime, clientTick, fullyOccluded, cameraX, cameraY, cameraZ);
+        cached.hiddenFrom = fullyOccluded ? cachedCamera : null;
+        cached.nextCheckTick = clientTick + (fullyOccluded ? 1 : VISIBLE_CACHE_TICKS);
         return fullyOccluded;
     }
 
@@ -238,27 +228,9 @@ public final class MobOcclusionCheck {
     }
 
     private static final class CachedResult {
-        private long lastAccessGameTime;
-        private long checkedGameTime;
-        private long checkedClientTick;
-        private boolean fullyOccluded;
-
-        private double cameraX, cameraY, cameraZ;
+        private long lastAccessTick;
+        private long nextCheckTick;
         private AABB observedBounds;
-        private long lastMovementTick;
-        private boolean needsFreshCheck;
-
-        private void update(long gameTime, long clientTick, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ) {
-            this.checkedGameTime = gameTime;
-            this.checkedClientTick = clientTick;
-            this.fullyOccluded = fullyOccluded;
-            this.cameraX = cameraX;
-            this.cameraY = cameraY;
-            this.cameraZ = cameraZ;
-        }
-
-        private boolean matchesCamera(double x, double y, double z) {
-            return cameraX == x && cameraY == y && cameraZ == z;
-        }
+        private Vec3 hiddenFrom;
     }
 }

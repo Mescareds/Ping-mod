@@ -7,7 +7,10 @@ import com.example.pingmod.client.MemoryConfig;
 import com.example.pingmod.client.ParticleCullingConfig;
 import com.example.pingmod.client.VisibilityConfig;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -21,6 +24,14 @@ public class PingModClient implements ClientModInitializer {
     private static boolean mobOcclusionWasEnabled;
     private static boolean blockEntityCullingWasEnabled;
 
+    private static void clearWorldCaches() {
+        MobOcclusionCheck.clearCache();
+        BlockEntityOcclusionCheck.clearCache();
+        ParticleCullingConfig.clearPlayerPosition();
+        mobOcclusionWasEnabled = false;
+        blockEntityCullingWasEnabled = false;
+    }
+
     @Override
     public void onInitializeClient() {
         Minecraft client = Minecraft.getInstance();
@@ -28,7 +39,20 @@ public class PingModClient implements ClientModInitializer {
         ParticleCullingConfig.load(client);
         MemoryConfig.load(client);
 
+        ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            if (VisibilityConfig.isMobOcclusionEnabled()) MobOcclusionCheck.onEntityUntracked(entity);
+        });
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((instance, level) -> clearWorldCaches());
+        ClientPlayConnectionEvents.DISCONNECT.register((listener, instance) -> instance.execute(() -> {
+            // A delayed callback from the previous server must not clear a new session.
+            var current = instance.getConnection();
+            if (current != null && current != listener) return;
+            clearWorldCaches();
+            MemoryConfig.restorePreferredRenderDistance(instance);
+        }));
         ClientLifecycleEvents.CLIENT_STOPPING.register(instance -> {
+            clearWorldCaches();
+            MemoryConfig.restorePreferredRenderDistance(instance);
             VisibilityConfig.flushPendingSliderSave(true);
             ParticleCullingConfig.flushPendingSave(true);
         });

@@ -110,8 +110,8 @@ public final class MemoryConfig {
         }
     }
 
-    private static void restorePreferredRenderDistance(Minecraft client) {
-        if (preferredRenderDistance >= 2
+    public static void restorePreferredRenderDistance(Minecraft client) {
+        if (preferredRenderDistance >= 2 && preferredRenderDistance != lastAppliedRenderDistance
                 && client.options.renderDistance().get() == lastAppliedRenderDistance) {
             client.options.renderDistance().set(preferredRenderDistance);
             client.options.save();
