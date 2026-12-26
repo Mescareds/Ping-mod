@@ -11,8 +11,6 @@
     "ParticleCullingMixin",
     "accessor.OptionsSubScreenAccessor",
     "VideoSettingsScreenMixin",
-    "DebugOverlayWidthCacheMixin",
-    "HudEffectSortCacheMixin",
     "ClientEntityTrackingMixin"
   ],
   "injectors": {
