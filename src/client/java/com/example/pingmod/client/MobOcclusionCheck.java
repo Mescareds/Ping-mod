@@ -26,6 +26,7 @@ public final class MobOcclusionCheck {
     private static final long CACHE_ENTRY_MAX_IDLE_TICKS = 100;
     private static final Map<Entity, CachedResult> OCCLUSION_CACHE = new IdentityHashMap<>();
     private static Level cachedLevel;
+    private static Vec3 cachedCamera;
     private static long cachedGameTime = Long.MIN_VALUE;
     private static long clientTick;
     private static long lastPruneGameTime = Long.MIN_VALUE;
@@ -59,6 +60,7 @@ public final class MobOcclusionCheck {
     public static void clearCache() {
         OCCLUSION_CACHE.clear();
         cachedLevel = null;
+        cachedCamera = null;
         cachedGameTime = Long.MIN_VALUE;
         lastPruneGameTime = Long.MIN_VALUE;
         checksThisTick = 0;
@@ -163,7 +165,12 @@ public final class MobOcclusionCheck {
                 && !bounds.contains(cameraX, cameraY, cameraZ)) {
             checksThisTick++;
             long start = System.nanoTime();
-            fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ), bounds);
+            Vec3 camera = cachedCamera;
+            if (camera == null || camera.x != cameraX || camera.y != cameraY || camera.z != cameraZ) {
+                camera = new Vec3(cameraX, cameraY, cameraZ);
+                cachedCamera = camera;
+            }
+            fullyOccluded = checkFullyOccluded(mob, level, camera, bounds);
             checkNanosThisTick += System.nanoTime() - start;
         }
         cached.needsFreshCheck = false;
