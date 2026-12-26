@@ -19,7 +19,7 @@ final class BuildChecks {
     private static final BlockState OAK = Blocks.OAK_LEAVES.defaultBlockState();
     private static final BlockState BIRCH = Blocks.BIRCH_LEAVES.defaultBlockState();
 
-    private enum Scene { AIR, STONE, GLASS, LEAVES, CANOPY, MIXED, EXPOSED }
+    private enum Scene { AIR, STONE, GLASS, LEAVES, CANOPY, MIXED, EXPOSED, FOREST }
 
     private static final class CountModels extends IdentityHashMap<BlockState, BlockStateModel> {
         int lookups;
@@ -61,6 +61,14 @@ final class BuildChecks {
                 case STONE -> copy.fill(STONE, STONE);
                 case GLASS -> copy.fill(GLASS, AIR);
                 case LEAVES -> copy.fill(OAK, AIR);
+                case FOREST -> {
+                    // Dense interlocking crowns with different distances from the trunk.
+                    for (int i = 0; i < copy.states.length; i++) {
+                        var leaf = random.nextBoolean() ? OAK : BIRCH;
+                        copy.states[i] = random.nextInt(20) == 0 ? AIR
+                            : leaf.setValue(LeavesBlock.DISTANCE, 1 + random.nextInt(7));
+                    }
+                }
                 case MIXED -> copy.randomize(random);
                 case EXPOSED -> {
                     for (int i = 0; i < copy.states.length; i++) {
@@ -84,7 +92,7 @@ final class BuildChecks {
             if (batches > 0) measure(scene, region, batches);
         }
         leaves(false);
-        System.out.println("PASS exact submitted positions for air, stone, glass, leaves, mixed canopy, mixed and exposed terrain");
+        System.out.println("PASS exact submitted positions for air, stone, glass, leaves, mixed canopy, mixed and exposed terrain, dense forest");
     }
 
     private static void measure(Scene scene, Region region, int batches) {

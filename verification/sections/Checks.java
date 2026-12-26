@@ -122,6 +122,14 @@ public final class Checks {
             check(CoveredBlockCheck.canSkipModel(region, pos, STONE, MODELS), "restored model set");
             check(!CoveredBlockCheck.canSkipModel(region, pos, STONE, dynamic), "dynamic block model provider");
             check(!LeafCulling.isEnclosed(region, pos, leaf, dynamic), "dynamic leaf model provider");
+            var distant = leaf.setValue(LeavesBlock.DISTANCE, 1);
+            var varied = new BlockStateModelSet(Map.of(distant, withExtra), MODEL);
+            for (int i = 0; i < 3; i++) {
+                check(LeafCulling.isEnclosed(region, pos, leaf, varied), "safe leaf variant");
+                check(!LeafCulling.isEnclosed(region, pos, distant, varied), "unculled leaf variant");
+            }
+            check(!LeafCulling.isEnclosed(region, pos, leaf, replacement), "stale leaf model set");
+            check(LeafCulling.isEnclosed(region, pos, leaf, varied), "restored leaf model set");
             check(calls.get() == 0, "culling consumed a dynamic model transition");
         } finally {
             CoveredBlockCheck.endCompile();

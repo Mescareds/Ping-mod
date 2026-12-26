@@ -116,7 +116,8 @@ public final class CoveredBlockCheck {
         if (cache == null) return DirectionalModel.canCull(models.get(state));
         // Repeated stone, dirt, etc. reuse one decision. Never retain a model set across builds.
         if (cache.lastState != state || cache.lastModels != models) {
-            boolean safe = DirectionalModel.canCull(models.get(state));
+            boolean safe = state.getBlock() instanceof LeavesBlock
+                    ? cache.canCullLeaf(state, models) : DirectionalModel.canCull(models.get(state));
             cache.lastState = state;
             cache.lastModels = models;
             cache.lastCanCull = safe;
@@ -210,6 +211,10 @@ public final class CoveredBlockCheck {
     }
 
     private static final class CompileCache {
+        private static final int LEAF_SLOTS = 64;
+        private BlockState[] leafStates;
+        private BlockStateModelSet leafModels;
+        private long safeLeaves;
         private static final int PAIR_SLOTS = 128;
         private BlockState[] centers;
         private BlockState[] neighbors;
@@ -261,6 +266,10 @@ public final class CoveredBlockCheck {
         }
 
         private void end() {
+            if (leafModels != null) {
+                java.util.Arrays.fill(leafStates, null);
+                leafModels = null;
+            }
             // Release snapshot references on success, cancellation and failure.
             if (this.stateCacheEnabled) java.util.Arrays.fill(this.states, null);
             if (usedPairs) {
@@ -275,6 +284,29 @@ public final class CoveredBlockCheck {
             this.region = null;
             this.lastState = null;
             this.lastModels = null;
+        }
+
+        // Distance, waterlogging and species can all change the model. Cache
+        // exact state identities only, with bounded probes for mixed canopies.
+        private boolean canCullLeaf(BlockState state, BlockStateModelSet models) {
+            if (leafModels != models) {
+                if (leafStates == null) leafStates = new BlockState[LEAF_SLOTS];
+                else if (leafModels != null) java.util.Arrays.fill(leafStates, null);
+                leafModels = models;
+                safeLeaves = 0;
+            }
+            int start = System.identityHashCode(state);
+            int slot = start & (LEAF_SLOTS - 1);
+            for (int probe = 0; probe < 4; probe++) {
+                slot = (start + probe) & (LEAF_SLOTS - 1);
+                if (leafStates[slot] == state) return (safeLeaves & (1L << slot)) != 0;
+                if (leafStates[slot] == null) break;
+            }
+            boolean safe = DirectionalModel.canCull(models.get(state));
+            leafStates[slot] = state;
+            long bit = 1L << slot;
+            safeLeaves = safe ? safeLeaves | bit : safeLeaves & ~bit;
+            return safe;
         }
 
         private boolean hidden(int index, BlockPos pos, BlockState center, Direction face) {
