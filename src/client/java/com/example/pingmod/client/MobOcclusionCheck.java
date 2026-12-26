@@ -23,8 +23,8 @@ public final class MobOcclusionCheck {
     private static long cachedGameTime = Long.MIN_VALUE;
     private static long lastPruneGameTime = Long.MIN_VALUE;
     private static boolean playerAvailable;
-    private static final int MAX_CHECKS_PER_TICK = 32;
-    private static int checksThisTick;
+    private static final MobCheckBudget BUDGET = new MobCheckBudget();
+    private static Vec3 camera;
 
     private MobOcclusionCheck() {
     }
@@ -35,7 +35,8 @@ public final class MobOcclusionCheck {
         cachedGameTime = Long.MIN_VALUE;
         lastPruneGameTime = Long.MIN_VALUE;
         playerAvailable = false;
-        checksThisTick = 0;
+        BUDGET.reset();
+        camera = null;
     }
 
     /** Updates shared world/tick context once, outside the per-entity render hot path. */
@@ -48,26 +49,20 @@ public final class MobOcclusionCheck {
             return;
         }
         long gameTime = level.getGameTime();
-        if (cachedLevel != level || (cachedGameTime != Long.MIN_VALUE && gameTime < cachedGameTime)) {
-            OCCLUSION_CACHE.clear();
+        if (cachedLevel != level || gameTime < cachedGameTime) {
+            clearCache();
             cachedLevel = level;
-            lastPruneGameTime = Long.MIN_VALUE;
         }
         if (cachedGameTime != gameTime) {
-            checksThisTick = 0;
+            BUDGET.reset();
         }
         cachedGameTime = gameTime;
         playerAvailable = true;
 
         if (lastPruneGameTime == Long.MIN_VALUE || gameTime - lastPruneGameTime >= CACHE_PRUNE_INTERVAL_TICKS) {
-            boolean removedEntity = OCCLUSION_CACHE.keySet().removeIf(Entity::isRemoved);
-            OCCLUSION_CACHE.entrySet().removeIf(entry ->
-                gameTime - entry.getValue().lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
-            // A removed mob is the invalidation signal: refresh the remaining
-            // visibility results only after an entity leaves the world.
-            if (removedEntity) {
-                OCCLUSION_CACHE.clear();
-            }
+            // Rays only test blocks. Despawning one mob cannot expose another.
+            OCCLUSION_CACHE.keySet().removeIf(entity -> entity.isRemoved()
+                || cachedGameTime - OCCLUSION_CACHE.get(entity).lastAccessGameTime > CACHE_ENTRY_MAX_IDLE_TICKS);
             lastPruneGameTime = gameTime;
         }
     }
@@ -83,7 +78,9 @@ public final class MobOcclusionCheck {
         }
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
-        if (cached != null && cached.matchesCamera(cameraX, cameraY, cameraZ)) {
+        AABB bounds = mob.getBoundingBox();
+        if (cached != null && cached.bounds == bounds && cached.matchesCamera(cameraX, cameraY, cameraZ)
+                && (!cached.fullyOccluded || cached.checkedTick == cachedGameTime)) {
             cached.lastAccessGameTime = cachedGameTime;
             return cached.fullyOccluded;
         }
@@ -94,21 +91,27 @@ public final class MobOcclusionCheck {
 
         // Fail open when the shared tick budget is exhausted.
         // Never hide a mob using a result from an old camera position.
-        if (checksThisTick >= MAX_CHECKS_PER_TICK) {
-            return false;
+        if (!BUDGET.available()) return false;
+        long start = System.nanoTime();
+        boolean fullyOccluded;
+        try {
+            if (camera == null || camera.x != cameraX || camera.y != cameraY || camera.z != cameraZ) {
+                camera = new Vec3(cameraX, cameraY, cameraZ);
+            }
+            fullyOccluded = checkFullyOccluded(mob, level, camera, bounds);
+        } finally {
+            BUDGET.record(System.nanoTime() - start);
         }
-        checksThisTick++;
-        boolean fullyOccluded = checkFullyOccluded(mob, level, new Vec3(cameraX, cameraY, cameraZ));
         if (cached == null) {
             cached = new CachedResult();
             OCCLUSION_CACHE.put(entity, cached);
         }
         cached.update(cachedGameTime, fullyOccluded, cameraX, cameraY, cameraZ);
+        cached.bounds = bounds;
         return fullyOccluded;
     }
 
-    private static boolean checkFullyOccluded(Mob mob, Level level, Vec3 camera) {
-        AABB bounds = mob.getBoundingBox();
+    private static boolean checkFullyOccluded(Mob mob, Level level, Vec3 camera, AABB bounds) {
         if (bounds.contains(camera)) {
             return false;
         }
@@ -186,6 +189,8 @@ public final class MobOcclusionCheck {
     }
 
     private static final class CachedResult {
+        private AABB bounds;
+        private long checkedTick;
         private long lastAccessGameTime;
         private boolean fullyOccluded;
 
@@ -193,6 +198,7 @@ public final class MobOcclusionCheck {
 
         private void update(long gameTime, boolean fullyOccluded, double cameraX, double cameraY, double cameraZ) {
             this.lastAccessGameTime = gameTime;
+            this.checkedTick = gameTime;
             this.fullyOccluded = fullyOccluded;
             this.cameraX = cameraX;
             this.cameraY = cameraY;
