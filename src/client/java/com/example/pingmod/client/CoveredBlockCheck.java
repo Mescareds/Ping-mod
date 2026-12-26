@@ -1,6 +1,5 @@
 package com.example.pingmod.client;
 
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -50,81 +49,11 @@ public final class CoveredBlockCheck {
         if (cache == null || !cache.hasCurrentPos) {
             return false;
         }
-        return checkFullyOccluded(cache.region, cache.currentPos, cache);
-    }
-
-    private static boolean checkFullyOccluded(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        int index = cache.indexOrMinusOne(pos);
-        if (index >= 0) {
-            int x = index & 15;
-            int z = index & 240;
-            int y = index & 3840;
-            if (x != 0 && x != 15 && z != 0 && z != 240 && y != 0 && y != 3840) {
-                return isIndexedNeighborSolid(level, pos, cache, index + 256, 0, 1, 0)
-                    && isIndexedNeighborSolid(level, pos, cache, index + 1, 1, 0, 0)
-                    && isIndexedNeighborSolid(level, pos, cache, index - 1, -1, 0, 0)
-                    && isIndexedNeighborSolid(level, pos, cache, index + 16, 0, 0, 1)
-                    && isIndexedNeighborSolid(level, pos, cache, index - 16, 0, 0, -1)
-                    && isIndexedNeighborSolid(level, pos, cache, index - 256, 0, -1, 0);
-            }
-        }
-        BlockPos.MutableBlockPos neighbor = cache.neighborPos;
-
-        neighbor.setWithOffset(pos, 0, 1, 0);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
-        }
-
-        neighbor.setWithOffset(pos, 1, 0, 0);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
-        }
-        neighbor.setWithOffset(pos, -1, 0, 0);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
-        }
-        neighbor.setWithOffset(pos, 0, 0, 1);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
-        }
-        neighbor.setWithOffset(pos, 0, 0, -1);
-        if (!isNeighborSolidRender(level, neighbor, cache)) {
-            return false;
-        }
-        neighbor.setWithOffset(pos, 0, -1, 0);
-        return isNeighborSolidRender(level, neighbor, cache);
-    }
-
-    private static boolean isIndexedNeighborSolid(BlockAndTintGetter level, BlockPos pos,
-                                                   CompileCache cache, int index, int dx, int dy, int dz) {
-        byte cached = cache.solidRender[index];
-        if (cached != 0) return cached == 2;
-        BlockPos.MutableBlockPos neighbor = cache.neighborPos;
-        neighbor.setWithOffset(pos, dx, dy, dz);
-        return cacheSolidRender(level, neighbor, cache, index);
-    }
-
-    private static boolean isNeighborSolidRender(BlockAndTintGetter level, BlockPos pos, CompileCache cache) {
-        int index = cache.indexOrMinusOne(pos);
-        if (index >= 0) {
-            byte cached = cache.solidRender[index];
-            if (cached != 0) {
-                return cached == 2;
-            }
-            return cacheSolidRender(level, pos, cache, index);
-        }
-        return level.getBlockState(pos).isSolidRender();
-    }
-
-    private static boolean cacheSolidRender(BlockAndTintGetter level, BlockPos pos,
-                                            CompileCache cache, int index) {
-        boolean solid = level.getBlockState(pos).isSolidRender();
-        cache.solidRender[index] = (byte) (solid ? 2 : 1);
-        return solid;
+        return cache.isCovered();
     }
 
     private static final class CompileCache {
-        private byte[] solidRender;
+        private final byte[] solidRender = new byte[4096];
         private RenderSectionRegion region;
         private int minX;
         private int minY;
@@ -133,38 +62,50 @@ public final class CoveredBlockCheck {
         private final BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos();
         private boolean hasCurrentPos;
 
+        private boolean isCovered() {
+            int x = currentPos.getX() - minX;
+            int y = currentPos.getY() - minY;
+            int z = currentPos.getZ() - minZ;
+            if (((x | y | z) & ~15) != 0) {
+                return false;
+            }
 
+            // X varies fastest, then Z, then Y. Read across section edges without caching.
+            int index = (y << 8) | (z << 4) | x;
+            return solid(y == 15 ? -1 : index + 256, 0, 1, 0)
+                && solid(x == 15 ? -1 : index + 1, 1, 0, 0)
+                && solid(x == 0 ? -1 : index - 1, -1, 0, 0)
+                && solid(z == 15 ? -1 : index + 16, 0, 0, 1)
+                && solid(z == 0 ? -1 : index - 16, 0, 0, -1)
+                && solid(y == 0 ? -1 : index - 256, 0, -1, 0);
+        }
+
+        private boolean solid(int index, int dx, int dy, int dz) {
+            if (index >= 0) {
+                byte cached = solidRender[index];
+                if (cached != 0) return cached == 2;
+            }
+            neighborPos.setWithOffset(currentPos, dx, dy, dz);
+            boolean solid = region.getBlockState(neighborPos).isSolidRender();
+            if (index >= 0) {
+                solidRender[index] = (byte) (solid ? 2 : 1);
+            }
+            return solid;
+        }
 
         private void begin(RenderSectionRegion region, SectionPos sectionPos) {
             this.region = region;
             this.hasCurrentPos = false;
 
-            if (this.solidRender == null) {
-                this.solidRender = new byte[4096];
-            } else {
-                java.util.Arrays.fill(this.solidRender, (byte) 0);
-            }
-
+            java.util.Arrays.fill(this.solidRender, (byte) 0);
             this.minX = sectionPos.minBlockX();
             this.minY = sectionPos.minBlockY();
             this.minZ = sectionPos.minBlockZ();
-
         }
 
         private void end() {
             this.hasCurrentPos = false;
             this.region = null;
-        }
-
-        private int indexOrMinusOne(BlockPos pos) {
-            int x = pos.getX() - this.minX;
-            int y = pos.getY() - this.minY;
-            int z = pos.getZ() - this.minZ;
-            // Any bit outside the low four means a coordinate is outside 0..15.
-            if (((x | y | z) & ~15) != 0) {
-                return -1;
-            }
-            return (y << 8) | (z << 4) | x;
         }
     }
 }
