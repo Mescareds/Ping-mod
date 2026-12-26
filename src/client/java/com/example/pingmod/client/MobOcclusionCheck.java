@@ -26,7 +26,7 @@ public final class MobOcclusionCheck {
     private static final long CACHE_ENTRY_MAX_IDLE_TICKS = 100;
     private static final Map<Entity, CachedResult> OCCLUSION_CACHE = new IdentityHashMap<>();
     // Null while spectating, disconnected, disabled or after a check failure.
-    private static volatile Level cachedLevel;
+    private static Level cachedLevel;
     private static Vec3 cachedCamera;
     private static long cachedGameTime = Long.MIN_VALUE;
     private static long clientTick;
@@ -103,8 +103,10 @@ public final class MobOcclusionCheck {
     }
 
     public static boolean isFullyOccluded(Entity entity, double cameraX, double cameraY, double cameraZ) {
+        // A renderer may ask from a worker. Never read the client map or raycast there.
+        if (!(entity instanceof Mob mob) || !Minecraft.getInstance().isSameThread()) return false;
         Level level = cachedLevel;
-        if (!(entity instanceof Mob mob) || level == null || mob.level() != level || mob.isRemoved()) return false;
+        if (level == null || mob.level() != level || mob.isRemoved()) return false;
 
         CachedResult cached = OCCLUSION_CACHE.get(entity);
         AABB bounds = mob.getBoundingBox();

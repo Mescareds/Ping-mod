@@ -19,6 +19,6 @@ abstract class LeavesCullMixin {
                     opcode = Opcodes.GETSTATIC)
     )
     private boolean pingmod$modifyLeafCulling(boolean original) {
-        return original && !VisibilityConfig.isLeafCullingEnabled();
+        return original && !VisibilityConfig.shouldCullLeaves();
     }
 }

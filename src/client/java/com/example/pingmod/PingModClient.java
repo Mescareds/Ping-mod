@@ -33,6 +33,7 @@ public class PingModClient implements ClientModInitializer {
             ParticleCullingConfig.flushPendingSave(true);
         });
         ClientTickEvents.END_CLIENT_TICK.register(clientInstance -> {
+            VisibilityConfig.flushPendingRebuild(clientInstance, false);
             VisibilityConfig.flushPendingSliderSave(false);
             ParticleCullingConfig.flushPendingSave(false);
             // Avoid maintaining visibility caches on every tick when their
@@ -62,6 +63,7 @@ public class PingModClient implements ClientModInitializer {
 
         ScreenEvents.AFTER_INIT.register((clientInstance, screen, scaledWidth, scaledHeight) -> {
             ScreenEvents.remove(screen).register(removed -> {
+                VisibilityConfig.flushPendingRebuild(clientInstance, true);
                 VisibilityConfig.flushPendingSliderSave(true);
                 ParticleCullingConfig.flushPendingSave(true);
             });

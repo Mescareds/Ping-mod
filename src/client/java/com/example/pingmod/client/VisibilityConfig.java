@@ -17,10 +17,17 @@ public final class VisibilityConfig {
     private static final String MOB_KEY = "mob-occlusion";
 
     private static final boolean SODIUM = FabricLoader.getInstance().isModLoaded("sodium");
-    private static volatile boolean sixFaceBlockCheckEnabled = false;
+    // Keep the menu preference separate from what chunk workers can see.
+    private static final int SIX_FACE = 1;
+    private static final int LEAVES = 2;
+    private static final long REBUILD_DELAY_NANOS = 200_000_000L;
+    private static volatile int appliedFlags;
+    private static boolean rebuildPending;
+    private static long rebuildDeadline;
+    private static boolean sixFaceBlockCheckEnabled;
     private static volatile boolean blockEntityCullingEnabled = false;
     private static volatile boolean mobOcclusionEnabled = false;
-    private static volatile boolean leafCullingEnabled = false;
+    private static boolean leafCullingEnabled;
     private static Path configPath;
     private static boolean pendingSliderSave;
     private static long sliderSaveDeadline;
@@ -42,7 +49,7 @@ public final class VisibilityConfig {
         blockEntityCullingEnabled = Boolean.parseBoolean(settings.getProperty(BLOCK_ENTITY_KEY, legacy));
         leafCullingEnabled = Boolean.parseBoolean(settings.getProperty("leaf-culling", "false"));
         mobOcclusionEnabled = Boolean.parseBoolean(settings.getProperty(MOB_KEY, "false"));
-        updateRenderers();
+        applyRenderSettings(client);
     }
 
     private static Properties read(Path source) {
@@ -69,7 +76,8 @@ public final class VisibilityConfig {
         }
     }
 
-    public static boolean areCompileOptimizationsEnabled() { return isSixFaceBlockCheckEnabled(); }
+    public static boolean areCompileOptimizationsEnabled() { return (appliedFlags & SIX_FACE) != 0; }
+    public static boolean shouldCullLeaves() { return (appliedFlags & LEAVES) != 0; }
     public static boolean isSixFaceAvailable() { return !SODIUM; }
     public static boolean isSixFaceBlockCheckEnabled() { return !SODIUM && sixFaceBlockCheckEnabled; }
     public static boolean isBlockEntityCullingEnabled() { return blockEntityCullingEnabled; }
@@ -80,7 +88,7 @@ public final class VisibilityConfig {
     public static void setLeafCullingEnabled(boolean value) {
         if (leafCullingEnabled != value) {
             leafCullingEnabled = value;
-            updateRenderers();
+            scheduleRebuild();
             save();
         }
     }
@@ -88,7 +96,7 @@ public final class VisibilityConfig {
     public static void setSixFaceBlockCheckEnabled(boolean value) {
         if (!SODIUM && sixFaceBlockCheckEnabled != value) {
             sixFaceBlockCheckEnabled = value;
-            updateRenderers();
+            scheduleRebuild();
             save();
         }
     }
@@ -99,8 +107,27 @@ public final class VisibilityConfig {
         if (mobOcclusionEnabled != value) { mobOcclusionEnabled = value; save(); }
     }
 
-    private static void updateRenderers() {
+    private static void scheduleRebuild() {
         Minecraft client = Minecraft.getInstance();
+        if (client.level == null) {
+            applyRenderSettings(client);
+            return;
+        }
+        rebuildPending = true;
+        rebuildDeadline = System.nanoTime() + REBUILD_DELAY_NANOS;
+    }
+
+    public static void flushPendingRebuild(Minecraft client, boolean force) {
+        if (rebuildPending && (force || client.level == null || System.nanoTime() - rebuildDeadline >= 0)) {
+            applyRenderSettings(client);
+        }
+    }
+
+    private static void applyRenderSettings(Minecraft client) {
+        rebuildPending = false;
+        int flags = (isSixFaceBlockCheckEnabled() ? SIX_FACE : 0) | (leafCullingEnabled ? LEAVES : 0);
+        if (flags == appliedFlags) return;
+        appliedFlags = flags;
         if (client.level != null) client.levelExtractor.allChanged();
     }
 
