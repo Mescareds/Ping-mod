@@ -3,7 +3,6 @@ package com.example.pingmod.client;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.block.state.BlockState;
 
 public final class CoveredBlockCheck {
     private static final ThreadLocal<CompileCache> COMPILE_CACHE = new ThreadLocal<>();
@@ -20,10 +19,6 @@ public final class CoveredBlockCheck {
         cache.begin(region, sectionPos);
     }
 
-    public static void releaseCompileCache() {
-        COMPILE_CACHE.remove();
-    }
-
     public static void endCompile() {
         CompileCache cache = COMPILE_CACHE.get();
         if (cache != null) {
@@ -31,25 +26,9 @@ public final class CoveredBlockCheck {
         }
     }
 
-    public static BlockState getCompileBlockState(RenderSectionRegion region, BlockPos pos) {
-        BlockState state = region.getBlockState(pos);
+    public static boolean isCovered(BlockPos pos) {
         CompileCache cache = COMPILE_CACHE.get();
-        if (cache != null) {
-            // Vanilla SectionCompiler skips air before reaching the render-shape hook.
-            cache.hasCurrentPos = cache.region == region;
-            if (cache.hasCurrentPos) {
-                cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
-            }
-        }
-        return state;
-    }
-
-    public static boolean isCurrentBlockCovered() {
-        CompileCache cache = COMPILE_CACHE.get();
-        if (cache == null || !cache.hasCurrentPos) {
-            return false;
-        }
-        return cache.isCovered();
+        return cache != null && cache.region != null && cache.isCovered(pos);
     }
 
     private static final class CompileCache {
@@ -59,10 +38,8 @@ public final class CoveredBlockCheck {
         private int minY;
         private int minZ;
         private final BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
-        private final BlockPos.MutableBlockPos currentPos = new BlockPos.MutableBlockPos();
-        private boolean hasCurrentPos;
 
-        private boolean isCovered() {
+        private boolean isCovered(BlockPos currentPos) {
             int x = currentPos.getX() - minX;
             int y = currentPos.getY() - minY;
             int z = currentPos.getZ() - minZ;
@@ -72,15 +49,15 @@ public final class CoveredBlockCheck {
 
             // X varies fastest, then Z, then Y. Read across section edges without caching.
             int index = (y << 8) | (z << 4) | x;
-            return solid(y == 15 ? -1 : index + 256, 0, 1, 0)
-                && solid(x == 15 ? -1 : index + 1, 1, 0, 0)
-                && solid(x == 0 ? -1 : index - 1, -1, 0, 0)
-                && solid(z == 15 ? -1 : index + 16, 0, 0, 1)
-                && solid(z == 0 ? -1 : index - 16, 0, 0, -1)
-                && solid(y == 0 ? -1 : index - 256, 0, -1, 0);
+            return solid(currentPos, y == 15 ? -1 : index + 256, 0, 1, 0)
+                && solid(currentPos, x == 15 ? -1 : index + 1, 1, 0, 0)
+                && solid(currentPos, x == 0 ? -1 : index - 1, -1, 0, 0)
+                && solid(currentPos, z == 15 ? -1 : index + 16, 0, 0, 1)
+                && solid(currentPos, z == 0 ? -1 : index - 16, 0, 0, -1)
+                && solid(currentPos, y == 0 ? -1 : index - 256, 0, -1, 0);
         }
 
-        private boolean solid(int index, int dx, int dy, int dz) {
+        private boolean solid(BlockPos currentPos, int index, int dx, int dy, int dz) {
             if (index >= 0) {
                 byte cached = solidRender[index];
                 if (cached != 0) return cached == 2;
@@ -95,7 +72,6 @@ public final class CoveredBlockCheck {
 
         private void begin(RenderSectionRegion region, SectionPos sectionPos) {
             this.region = region;
-            this.hasCurrentPos = false;
 
             java.util.Arrays.fill(this.solidRender, (byte) 0);
             this.minX = sectionPos.minBlockX();
@@ -104,7 +80,6 @@ public final class CoveredBlockCheck {
         }
 
         private void end() {
-            this.hasCurrentPos = false;
             this.region = null;
         }
     }

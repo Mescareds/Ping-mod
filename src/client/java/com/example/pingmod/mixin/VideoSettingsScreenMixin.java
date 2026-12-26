@@ -51,7 +51,11 @@ abstract class VideoSettingsScreenMixin {
             VisibilityConfig.isLeafCullingEnabled(),
             VisibilityConfig::setLeafCullingEnabled
         );
-        list.addSmall(sixFaceOption, leafOption);
+        if (VisibilityConfig.isSixFaceAvailable()) {
+            list.addSmall(sixFaceOption, leafOption);
+        } else {
+            list.addBig(leafOption);
+        }
         list.addSmall(blockEntityOption, mobOption);
         OptionInstance<Integer> particleDistance = new OptionInstance<>(
             "Particle Distance",

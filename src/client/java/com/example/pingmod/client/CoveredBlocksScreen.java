@@ -38,7 +38,7 @@ public final class CoveredBlocksScreen extends Screen {
  private static final Component DONE_LABEL=Component.translatable("gui.done");
  private static final String[] DESCRIPTIONS={
   "Removes shared internal faces between adjacent leaves. Changing this setting rebuilds chunks.",
-  "Checks all six neighboring faces before skipping a block.",
+  VisibilityConfig.isSixFaceAvailable() ? "Checks all six neighboring faces before skipping a block." : "Six-face checks are disabled while Sodium is installed.",
   "Controls whether fully covered block entities are culled.",
   "Controls mob occlusion while keeping mobs visible in spectator mode.",
   "Skips rendering supported distant particles while their simulation continues.",
@@ -69,7 +69,9 @@ public final class CoveredBlocksScreen extends Screen {
   if(lithiumLabel==null||lithiumLabelState!=enabled){lithiumLabel=Component.literal("Entity Optimizations: "+(enabled?"ON":"OFF"));lithiumLabelState=enabled;}
   return lithiumLabel;
  }
+ private static final Component SODIUM_LABEL=Component.literal("Six-Face Block Check: OFF (Sodium)");
  private Component label(int i){
+  if(i==1&&!VisibilityConfig.isSixFaceAvailable())return SODIUM_LABEL;
   boolean value=getValue(i);
   if(cachedLabels[i]==null||cachedLabelStates[i]!=value){
    String k=switch(i){case 0->"options.pingmod.leafCulling";case 1->"options.pingmod.sixFaceBlockCheck";case 2->"options.pingmod.blockEntityCulling";case 3->"options.pingmod.mobOcclusion";default->"options.pingmod.particleCulling";};
@@ -88,7 +90,7 @@ public final class CoveredBlocksScreen extends Screen {
   position(particleButton,bx,py-sy,bw,headH);particleButton.active=fullyVisible(py-sy,headH,viewportTop,viewportBottom);
   position(modsButton,bx,myy-sy,bw,headH);modsButton.active=fullyVisible(myy-sy,headH,viewportTop,viewportBottom);
   int[] yy=rowPositions; for(int i=0;i<4;i++)yy[i]=by+headH+gap+i*(row+gap); yy[4]=py+headH+gap;
-  for(int i=0;i<5;i++){Button b=controls.get(i);int itemY=yy[i]-sy;position(b,bx,itemY,bw,row);float animation=i<4?blockAnim:particleAnim;b.active=animation>.97f&&fullyVisible(itemY,row,viewportTop,viewportBottom);if(animation>.01f&&itemY+row>viewportTop&&itemY<viewportBottom){Component message=label(i);if(b.getMessage()!=message)b.setMessage(message);}}
+  for(int i=0;i<5;i++){Button b=controls.get(i);int itemY=yy[i]-sy;position(b,bx,itemY,bw,row);float animation=i<4?blockAnim:particleAnim;b.active=(i!=1||VisibilityConfig.isSixFaceAvailable())&&animation>.97f&&fullyVisible(itemY,row,viewportTop,viewportBottom);if(animation>.01f&&itemY+row>viewportTop&&itemY<viewportBottom){Component message=label(i);if(b.getMessage()!=message)b.setMessage(message);}}
   Button lithiumControl=controls.get(5);int lithiumY=myy-sy+headH+gap;position(lithiumControl,bx,lithiumY,bw,row);lithiumControl.active=modsAnim>.97f&&fullyVisible(lithiumY,row,viewportTop,viewportBottom);
   position(doneButton,bx,doneY,bw,row);doneButton.active=true;
   rounded(g,x,y,w,h,0xD0181818);rounded(g,descX,y+12,descW,h-24,0xE0101010);

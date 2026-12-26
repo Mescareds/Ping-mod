@@ -11,6 +11,7 @@ import java.util.Properties;
 
 import com.example.pingmod.PingMod;
 import net.minecraft.client.Minecraft;
+import net.fabricmc.loader.api.FabricLoader;
 
 public final class VisibilityConfig {
     private static final String LEGACY_KEY = "hide-covered-blocks";
@@ -18,6 +19,7 @@ public final class VisibilityConfig {
     private static final String BLOCK_ENTITY_KEY = "block-entity-culling";
     private static final String MOB_KEY = "mob-occlusion";
 
+    private static final boolean SODIUM = FabricLoader.getInstance().isModLoaded("sodium");
     private static volatile boolean sixFaceBlockCheckEnabled = false;
     private static volatile boolean blockEntityCullingEnabled = false;
     private static volatile boolean mobOcclusionEnabled = false;
@@ -67,8 +69,9 @@ public final class VisibilityConfig {
         mobOcclusionEnabled = false;
     }
 
-    public static boolean areCompileOptimizationsEnabled() { return sixFaceBlockCheckEnabled; }
-    public static boolean isSixFaceBlockCheckEnabled() { return sixFaceBlockCheckEnabled; }
+    public static boolean areCompileOptimizationsEnabled() { return isSixFaceBlockCheckEnabled(); }
+    public static boolean isSixFaceAvailable() { return !SODIUM; }
+    public static boolean isSixFaceBlockCheckEnabled() { return !SODIUM && sixFaceBlockCheckEnabled; }
     public static boolean isBlockEntityCullingEnabled() { return blockEntityCullingEnabled; }
     public static boolean isMobOcclusionEnabled() { return mobOcclusionEnabled; }
 
@@ -91,7 +94,7 @@ public final class VisibilityConfig {
     }
 
     public static void setSixFaceBlockCheckEnabled(boolean value) {
-        if (sixFaceBlockCheckEnabled != value) {
+        if (!SODIUM && sixFaceBlockCheckEnabled != value) {
             sixFaceBlockCheckEnabled = value;
             updateRenderers();
             save();

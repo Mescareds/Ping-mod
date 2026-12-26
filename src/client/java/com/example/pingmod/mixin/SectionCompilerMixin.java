@@ -12,12 +12,12 @@ import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.state.BlockState;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(SectionCompiler.class)
 abstract class SectionCompilerMixin {
@@ -32,7 +32,6 @@ abstract class SectionCompilerMixin {
         Operation<SectionCompiler.Results> original
     ) {
         if (!VisibilityConfig.areCompileOptimizationsEnabled()) {
-            CoveredBlockCheck.releaseCompileCache();
             return original.call(sectionPos, region, vertexSorting, builders);
         }
         try {
@@ -50,7 +49,7 @@ abstract class SectionCompilerMixin {
         }
     }
 
-    @Redirect(
+    @ModifyExpressionValue(
         method = "compile",
         at = @At(
             value = "INVOKE",
@@ -58,14 +57,15 @@ abstract class SectionCompilerMixin {
         ),
         require = 0
     )
-    private RenderShape pingmod$avoidCoveredModelCollection(BlockState state) {
-        RenderShape renderShape = state.getRenderShape();
-        if (renderShape != RenderShape.MODEL) {
+    // In 26.3 the BlockPos locals are minPos, maxPos, then the loop position.
+    private RenderShape pingmod$avoidCoveredModelCollection(RenderShape renderShape,
+                                                           @Local(ordinal = 2) BlockPos pos) {
+        if (renderShape != RenderShape.MODEL || !VisibilityConfig.areCompileOptimizationsEnabled()) {
             return renderShape;
         }
 
         try {
-            if (CoveredBlockCheck.isCurrentBlockCovered()) {
+            if (CoveredBlockCheck.isCovered(pos)) {
                 return RenderShape.INVISIBLE;
             }
         } catch (RuntimeException exception) {
@@ -76,16 +76,4 @@ abstract class SectionCompilerMixin {
         }
         return renderShape;
     }
-
-    @Redirect(
-        method = "compile",
-        at = @At(
-            value = "INVOKE",
-            target = "net/minecraft/client/renderer/chunk/RenderSectionRegion.getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
-        )
-    )
-    private BlockState pingmod$reusePrefetchedBlockState(RenderSectionRegion region, BlockPos pos) {
-        return CoveredBlockCheck.getCompileBlockState(region, pos);
-    }
-
 }
