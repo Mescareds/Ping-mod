@@ -23,26 +23,6 @@ public final class LithiumToggle {
         return cachedEnabled;
     }
 
-    /** Ensures Lithium's AI optimization group is enabled for the next game launch. */
-    public static synchronized void enable() {
-        Properties properties = load();
-        if (Boolean.parseBoolean(properties.getProperty(KEY, "true"))) {
-            cachedEnabled = true;
-            return;
-        }
-        properties.setProperty(KEY, "true");
-        Path path = configPath();
-        try {
-            Files.createDirectories(path.getParent());
-            try (OutputStream output = Files.newOutputStream(path)) {
-                properties.store(output, "Ping Mod: Lithium AI optimizations enabled");
-            }
-            cachedEnabled = true;
-        } catch (IOException exception) {
-            throw new IllegalStateException("Could not enable Lithium optimizations", exception);
-        }
-    }
-
     public static synchronized boolean toggle() {
         Properties properties = load();
         boolean enabled = !isEnabled();
