@@ -1,17 +1,18 @@
 package com.example.pingmod.client;
 
+import com.example.pingmod.PingMod;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 import net.minecraft.client.Minecraft;
 
-/** Controls Lithium's documented AI optimization group; restart required. */
+/** Controls Lithium's AI optimization group after a restart. */
 public final class LithiumToggle {
     private static final String KEY = "mixin.ai";
     private static Boolean cachedEnabled;
+    private static boolean failed;
+
     private LithiumToggle() {}
 
     private static Path configPath() {
@@ -19,36 +20,47 @@ public final class LithiumToggle {
     }
 
     public static synchronized boolean isEnabled() {
-        if (cachedEnabled == null) cachedEnabled = Boolean.parseBoolean(load().getProperty(KEY, "true"));
-        return cachedEnabled;
+        if (cachedEnabled == null && !failed) {
+            try {
+                cachedEnabled = Boolean.parseBoolean(load().getProperty(KEY, "true"));
+            } catch (IOException | IllegalArgumentException exception) {
+                failed = true;
+                PingMod.LOGGER.warn("Could not read Lithium settings.", exception);
+            }
+        }
+        return Boolean.TRUE.equals(cachedEnabled);
+    }
+
+    public static synchronized boolean hasError() {
+        return failed;
     }
 
     public static synchronized boolean toggle() {
-        Properties properties = load();
-        boolean enabled = !isEnabled();
-        properties.setProperty(KEY, Boolean.toString(enabled));
-        Path path = configPath();
         try {
-            Files.createDirectories(path.getParent());
-            try (OutputStream output = Files.newOutputStream(path)) {
-                properties.store(output, "Ping Mod: Lithium AI optimization setting; restart Minecraft to apply");
-            }
+            // Read again on explicit clicks so a repaired file can be used immediately.
+            Properties properties = load();
+            boolean enabled = !Boolean.parseBoolean(properties.getProperty(KEY, "true"));
+            properties.setProperty(KEY, Boolean.toString(enabled));
+            ConfigFiles.save(configPath(), properties, "Lithium AI settings. Restart Minecraft to apply.");
             cachedEnabled = enabled;
-        } catch (IOException exception) {
-            throw new IllegalStateException("Could not save Lithium configuration", exception);
+            failed = false;
+        } catch (IOException | IllegalArgumentException exception) {
+            failed = true;
+            PingMod.LOGGER.warn("Could not update Lithium settings.", exception);
         }
-        return enabled;
+        return Boolean.TRUE.equals(cachedEnabled);
     }
 
-    private static Properties load() {
+    private static Properties load() throws IOException {
         Properties properties = new Properties();
         Path path = configPath();
-        if (Files.isRegularFile(path)) {
-            try (InputStream input = Files.newInputStream(path)) {
-                properties.load(input);
-            } catch (IOException exception) {
-                throw new IllegalStateException("Could not read Lithium configuration", exception);
-            }
+        if (Files.notExists(path)) return properties;
+        try (var input = Files.newInputStream(path)) {
+            properties.load(input);
+        }
+        String value = properties.getProperty(KEY, "true");
+        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+            throw new IllegalArgumentException("Invalid Lithium AI setting");
         }
         return properties;
     }

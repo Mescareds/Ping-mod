@@ -59,9 +59,8 @@ public final class MemoryConfig {
             adaptiveRenderDistanceEnabled = value;
             nextCheckNanos = 0L;
             lowMemoryChecks = 0;
-            if (value) {
-                preferredRenderDistance = -1;
-                lastAppliedRenderDistance = -1;
+            if (!value && lastAppliedRenderDistance >= 0) {
+                restorePreferredRenderDistance(Minecraft.getInstance());
             }
             save();
         }
@@ -126,13 +125,9 @@ public final class MemoryConfig {
     private static void save() {
         if (configPath == null) return;
         try {
-            Files.createDirectories(configPath.getParent());
             Properties properties = new Properties();
             properties.setProperty("adaptive-render-distance", Boolean.toString(adaptiveRenderDistanceEnabled));
-            try (var output = Files.newOutputStream(configPath)) {
-                properties.store(output, "Ping Mod memory settings");
-            }
-
+            ConfigFiles.save(configPath, properties, "Ping Mod memory settings");
         } catch (IOException exception) {
             PingMod.LOGGER.warn("Could not save Ping Mod memory settings.", exception);
         }

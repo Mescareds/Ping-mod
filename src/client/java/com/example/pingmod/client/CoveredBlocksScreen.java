@@ -26,6 +26,7 @@ public final class CoveredBlocksScreen extends Screen {
  private long heapUsed=-1, heapMax=-1;
  private final Component[] cachedLabels=new Component[5];
  private final boolean[] cachedLabelStates=new boolean[5];
+ private static final Component LITHIUM_ERROR=Component.literal("Lithium settings error (retry)");
  private Component lithiumLabel;
  private boolean lithiumLabelState;
  private String cachedDescription;
@@ -43,7 +44,7 @@ public final class CoveredBlocksScreen extends Screen {
   "Controls mob occlusion while keeping mobs visible in spectator mode.",
   "Skips rendering supported distant particles while their simulation continues.",
   "Keeps Lithium’s AI optimizations enabled. The setting is saved to config/lithium.properties; restart Minecraft for the change to take effect.",
-  "Automatically lowers render distance by 2 chunks at 85% heap use, then restores it by 1 chunk per 10 seconds below 65%. Off by default. This does not increase the Java heap."
+  "Automatically lowers render distance by 2 chunks at 85% heap use, then restores 1 chunk after three consecutive 10-second checks below 65%. Off by default. This does not increase the Java heap."
  };
  public CoveredBlocksScreen(Screen parent){super(Component.translatable("options.pingmod.menuTitle"));this.parent=parent;}
  private void layout(){
@@ -66,6 +67,7 @@ public final class CoveredBlocksScreen extends Screen {
  private void setValue(int i,boolean v){switch(i){case 0->VisibilityConfig.setLeafCullingEnabled(v);case 1->VisibilityConfig.setSixFaceBlockCheckEnabled(v);case 2->VisibilityConfig.setBlockEntityCullingEnabled(v);case 3->VisibilityConfig.setMobOcclusionEnabled(v);default->ParticleCullingConfig.setEnabled(v);}}
  private Component lithiumLabel(){
   boolean enabled=LithiumToggle.isEnabled();
+  if(LithiumToggle.hasError())return LITHIUM_ERROR;
   if(lithiumLabel==null||lithiumLabelState!=enabled){lithiumLabel=Component.literal("Entity Optimizations: "+(enabled?"ON":"OFF"));lithiumLabelState=enabled;}
   return lithiumLabel;
  }
@@ -114,8 +116,8 @@ public final class CoveredBlocksScreen extends Screen {
    if(heapY+row>viewportTop&&heapY<viewportBottom){
    rounded(g,bx,heapY,bw,row,alpha(0xFF303030,modsAnim));
    long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaxHeapMb();
-   int percent=(int)Math.min(100L,used*100L/max); long usedTenths=used/1024*10+used%1024*10/1024; long maxGbLabel=max/1024;
-   if(heapLabel==null||heapUsed!=usedTenths||heapMax!=maxGbLabel||heapPercent!=percent){heapUsed=usedTenths;heapMax=maxGbLabel;heapPercent=percent;heapLabel=Component.literal("Heap: "+(usedTenths/10)+"."+(usedTenths%10)+" / "+maxGbLabel+" GB ("+percent+"%)");}
+   int percent=(int)Math.min(100L,used*100L/max); long usedTenths=used/1024*10+used%1024*10/1024; long maxGbLabel=(max*10+512)/1024;
+   if(heapLabel==null||heapUsed!=usedTenths||heapMax!=maxGbLabel||heapPercent!=percent){heapUsed=usedTenths;heapMax=maxGbLabel;heapPercent=percent;heapLabel=Component.literal("Heap: "+(usedTenths/10)+"."+(usedTenths%10)+" / "+(maxGbLabel/10)+"."+(maxGbLabel%10)+" GB ("+percent+"%)");}
    g.centeredText(font,heapLabel,bx+bw/2,heapY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    }
   }
