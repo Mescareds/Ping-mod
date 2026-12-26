@@ -12,6 +12,7 @@ import java.util.Properties;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public final class ParticleCullingConfig {
     private static final String ENABLED_KEY = "cull-distant-particles";
@@ -20,8 +21,8 @@ public final class ParticleCullingConfig {
     private static volatile double distanceSquared = 9216.0;
 
     private static volatile boolean enabled = false;
-    // One immutable snapshot is published per tick; each particle needs only one volatile read.
-    private static volatile PlayerPosition playerPosition;
+    // A null snapshot leaves particles visible when disabled or between worlds.
+    private static volatile Vec3 playerPosition;
     private static Path configPath;
     private static boolean pendingSave;
     private static long saveDeadline;
@@ -34,6 +35,10 @@ public final class ParticleCullingConfig {
     }
 
     public static void load(Minecraft client) {
+        playerPosition = null;
+        enabled = false;
+        pendingSave = false;
+        applyDistance(6);
         configPath = client.gameDirectory.toPath().resolve("config").resolve("pingmod-particles.properties");
         if (!Files.exists(configPath)) {
             return;
@@ -85,24 +90,12 @@ public final class ParticleCullingConfig {
 
     /** Refreshes the player position once per tick for the per-particle hot path. */
     public static void updatePlayerPosition(Minecraft client) {
-        if (client.player == null) {
-            if (playerPosition != null) playerPosition = null;
-            return;
-        }
-        double x = client.player.getX();
-        double y = client.player.getY();
-        double z = client.player.getZ();
-        PlayerPosition previous = playerPosition;
-        if (previous == null || previous.x != x || previous.y != y || previous.z != z) {
-            playerPosition = new PlayerPosition(x, y, z);
-        }
+        Vec3 position = enabled && client.player != null ? client.player.position() : null;
+        if (playerPosition != position) playerPosition = position;
     }
 
     public static boolean shouldCull(SingleQuadParticle particle) {
-        if (!enabled) {
-            return false;
-        }
-        PlayerPosition position = playerPosition;
+        Vec3 position = playerPosition;
         if (position == null) {
             return false;
         }
@@ -122,9 +115,6 @@ public final class ParticleCullingConfig {
         double dy = position.y < bounds.minY ? bounds.minY - position.y
             : position.y > bounds.maxY ? position.y - bounds.maxY : 0.0;
         return squared + dy * dy > limit;
-    }
-
-    private record PlayerPosition(double x, double y, double z) {
     }
 
     private static void save() {

@@ -22,6 +22,7 @@ public final class CoveredBlocksScreen extends Screen {
  private static final Component DESCRIPTION_HEADER=Component.literal("DESCRIPTION");
  private Component adaptiveLabel, heapLabel;
  private boolean adaptiveState;
+ private boolean refreshHeap=true;
  private int heapPercent=-1;
  private long heapUsed=-1, heapMax=-1;
  private final Component[] cachedLabels=new Component[5];
@@ -61,7 +62,7 @@ public final class CoveredBlocksScreen extends Screen {
   doneButton=Button.builder(DONE_LABEL,b->Minecraft.getInstance().gui.setScreen(parent)).bounds(x+18,doneY,contentW,row).build();doneButton.setAlpha(0);addRenderableWidget(doneButton);
  }
  private Button header(Button.OnPress action){Button b=Button.builder(Component.empty(),action).bounds(x+18,y+45,contentW,row+7).build();b.setAlpha(0);return b;}
- @Override public void tick(){super.tick();blockAnim=step(blockAnim,blockOpen);particleAnim=step(particleAnim,particlesOpen);modsAnim=step(modsAnim,modsOpen);}
+ @Override public void tick(){super.tick();refreshHeap=true;blockAnim=step(blockAnim,blockOpen);particleAnim=step(particleAnim,particlesOpen);modsAnim=step(modsAnim,modsOpen);}
  private static float step(float v,boolean open){float d=(open?1:0)-v;return Math.abs(d)<.018f?(open?1:0):v+d*.30f;}
  private boolean getValue(int i){return switch(i){case 0->VisibilityConfig.isLeafCullingEnabled();case 1->VisibilityConfig.isSixFaceBlockCheckEnabled();case 2->VisibilityConfig.isBlockEntityCullingEnabled();case 3->VisibilityConfig.isMobOcclusionEnabled();default->ParticleCullingConfig.isEnabled();};}
  private void setValue(int i,boolean v){switch(i){case 0->VisibilityConfig.setLeafCullingEnabled(v);case 1->VisibilityConfig.setSixFaceBlockCheckEnabled(v);case 2->VisibilityConfig.setBlockEntityCullingEnabled(v);case 3->VisibilityConfig.setMobOcclusionEnabled(v);default->ParticleCullingConfig.setEnabled(v);}}
@@ -104,20 +105,29 @@ public final class CoveredBlocksScreen extends Screen {
   drawHeader(g,"MODS",bx,myy-sy,bw,headH,modsAnim,mx,my);
   for(int i=0;i<4;i++)drawSetting(g,bx,yy[i]-sy,bw,row,i,blockAnim,mx,my);
   drawSetting(g,bx,yy[4]-sy,bw,row,4,particleAnim,mx,my);
-  int lithiumDrawY=myy-sy+headH+gap;if(modsAnim>.01f&&lithiumDrawY+row>viewportTop&&lithiumDrawY<viewportBottom){rounded(g,bx,lithiumDrawY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,lithiumLabel(),bx+bw/2,lithiumDrawY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));}
+  if(modsAnim>.01f&&lithiumY+row>viewportTop&&lithiumY<viewportBottom){rounded(g,bx,lithiumY,bw,row,alpha(0xFF303030,modsAnim));g.centeredText(font,lithiumLabel(),bx+bw/2,lithiumY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));}
   if(modsAnim>.01f){
-   int adaptiveY=myy-sy+headH+gap+1*(row+gap);
+   int adaptiveY=lithiumY+row+gap;
    if(adaptiveY+row>viewportTop&&adaptiveY<viewportBottom){
    rounded(g,bx,adaptiveY,bw,row,alpha(0xFF303030,modsAnim));
    boolean adaptive=MemoryConfig.isAdaptiveRenderDistanceEnabled(); if(adaptiveLabel==null||adaptiveState!=adaptive){adaptiveState=adaptive;adaptiveLabel=Component.literal("Automatic Render Distance: "+(adaptive?"ON":"OFF"));}
    g.centeredText(font,adaptiveLabel,bx+bw/2,adaptiveY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    }
-   int heapY=myy-sy+headH+gap+2*(row+gap);
+   int heapY=adaptiveY+row+gap;
    if(heapY+row>viewportTop&&heapY<viewportBottom){
    rounded(g,bx,heapY,bw,row,alpha(0xFF303030,modsAnim));
-   long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaxHeapMb();
-   int percent=(int)Math.min(100L,used*100L/max); long usedTenths=used/1024*10+used%1024*10/1024; long maxGbLabel=(max*10+512)/1024;
-   if(heapLabel==null||heapUsed!=usedTenths||heapMax!=maxGbLabel||heapPercent!=percent){heapUsed=usedTenths;heapMax=maxGbLabel;heapPercent=percent;heapLabel=Component.literal("Heap: "+(usedTenths/10)+"."+(usedTenths%10)+" / "+(maxGbLabel/10)+"."+(maxGbLabel%10)+" GB ("+percent+"%)");}
+   if(refreshHeap){
+    refreshHeap=false;
+    long used=MemoryConfig.getUsedHeapMb(), max=MemoryConfig.getMaxHeapMb();
+    int percent=(int)Math.min(100L,used*100L/max);
+    long usedTenths=used*10/1024, maxTenths=(max*10+512)/1024;
+    if(heapLabel==null||heapUsed!=usedTenths||heapMax!=maxTenths||heapPercent!=percent){
+     heapUsed=usedTenths;
+     heapMax=maxTenths;
+     heapPercent=percent;
+     heapLabel=Component.literal("Heap: "+(usedTenths/10)+"."+(usedTenths%10)+" / "+(maxTenths/10)+"."+(maxTenths%10)+" GB ("+percent+"%)");
+    }
+   }
    g.centeredText(font,heapLabel,bx+bw/2,heapY+(row-8)/2,alpha(0xFFFFFFFF,modsAnim));
    }
   }
@@ -208,5 +218,30 @@ public final class CoveredBlocksScreen extends Screen {
  private static void arrow(GuiGraphicsExtractor g,int cx,int cy,float a){int s=5;if(a<.5f){g.fill(cx-2,cy-s,cx,cy+s+1,0xffffffff);g.fill(cx,cy-s+2,cx+3,cy+s-1,0xffffffff);g.fill(cx+3,cy-s+4,cx+5,cy+s-3,0xffffffff);}else{g.fill(cx-s,cy-2,cx+s+1,cy,0xffffffff);g.fill(cx-s+2,cy,cx+s-1,cy+3,0xffffffff);g.fill(cx-s+4,cy+3,cx+s-3,cy+5,0xffffffff);}}
  private static boolean fullyVisible(int itemY,int itemHeight,int viewportTop,int viewportBottom){return itemY>=viewportTop&&itemY+itemHeight<=viewportBottom;}
  private static boolean inside(double mx,double my,int x,int y,int w,int h){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}
- private static void rounded(GuiGraphicsExtractor g,int x,int y,int w,int h,int c){int r=Math.min(9,Math.min(w/2,h/2));g.fill(x+r,y,x+w-r,y+h,c);g.fill(x,y+r,x+w,y+h-r,c);for(int q=0;q<r;q++){double dy=r-q-.5;int inset=(int)Math.ceil(r-Math.sqrt(r*r-dy*dy));g.fill(x+inset,y+q,x+w-inset,y+q+1,c);g.fill(x+inset,y+h-q-1,x+w-inset,y+h-q,c);}}
+ private static final int MAX_RADIUS=9;
+ private static final int[][] CORNER_INSETS=buildCornerInsets();
+
+ private static int[][] buildCornerInsets(){
+  int[][] insets=new int[MAX_RADIUS+1][];
+  for(int r=0;r<=MAX_RADIUS;r++){
+   insets[r]=new int[r];
+   for(int q=0;q<r;q++){
+    double dy=r-q-.5;
+    insets[r][q]=(int)Math.ceil(r-Math.sqrt(r*r-dy*dy));
+   }
+  }
+  return insets;
+ }
+
+ private static void rounded(GuiGraphicsExtractor g,int x,int y,int w,int h,int c){
+  int r=Math.max(0,Math.min(MAX_RADIUS,Math.min(w/2,h/2)));
+  int[] insets=CORNER_INSETS[r];
+  g.fill(x+r,y,x+w-r,y+h,c);
+  g.fill(x,y+r,x+w,y+h-r,c);
+  for(int q=0;q<r;q++){
+   int inset=insets[q];
+   g.fill(x+inset,y+q,x+w-inset,y+q+1,c);
+   g.fill(x+inset,y+h-q-1,x+w-inset,y+h-q,c);
+  }
+ }
 }
