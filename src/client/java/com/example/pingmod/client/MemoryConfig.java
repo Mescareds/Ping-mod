@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 public final class MemoryConfig {
     private static boolean adaptiveRenderDistanceEnabled;
     private static long nextCheckNanos;
+    private static int lowMemoryChecks;
     private static int preferredRenderDistance = -1;
     private static int lastAppliedRenderDistance = -1;
     private static Path configPath;
@@ -57,6 +58,7 @@ public final class MemoryConfig {
         if (adaptiveRenderDistanceEnabled != value) {
             adaptiveRenderDistanceEnabled = value;
             nextCheckNanos = 0L;
+            lowMemoryChecks = 0;
             if (value) {
                 preferredRenderDistance = -1;
                 lastAppliedRenderDistance = -1;
@@ -84,14 +86,22 @@ public final class MemoryConfig {
         if (lastAppliedRenderDistance < 0 || current != lastAppliedRenderDistance) {
             preferredRenderDistance = current;
             lastAppliedRenderDistance = current;
+            lowMemoryChecks = 0;
         }
 
         int next = current;
         int usage = getHeapUsagePercent();
         if (usage >= 85) {
-            next = Math.max(2, preferredRenderDistance - 2);
+            lowMemoryChecks = 0;
+            next = Math.min(current, Math.max(2, preferredRenderDistance - 2));
         } else if (usage < 65 && current < preferredRenderDistance) {
-            next = Math.min(preferredRenderDistance, current + 1);
+            // Require three consecutive low-pressure samples before restoring chunks.
+            if (++lowMemoryChecks >= 3) {
+                next = Math.min(preferredRenderDistance, current + 1);
+                lowMemoryChecks = 0;
+            }
+        } else {
+            lowMemoryChecks = 0;
         }
 
         if (next != current) {
@@ -110,6 +120,7 @@ public final class MemoryConfig {
         preferredRenderDistance = -1;
         lastAppliedRenderDistance = -1;
         nextCheckNanos = 0L;
+        lowMemoryChecks = 0;
     }
 
     private static void save() {
