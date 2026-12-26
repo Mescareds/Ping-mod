@@ -47,7 +47,7 @@ public final class CoveredBlockCheck {
 
     public static boolean isCurrentBlockCovered() {
         CompileCache cache = COMPILE_CACHE.get();
-        if (cache == null || cache.region == null || !cache.hasCurrentPos) {
+        if (cache == null || !cache.hasCurrentPos) {
             return false;
         }
         return checkFullyOccluded(cache.region, cache.currentPos, cache);
