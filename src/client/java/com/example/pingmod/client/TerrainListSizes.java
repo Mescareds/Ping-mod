@@ -7,9 +7,11 @@ import java.util.Arrays;
 public final class TerrainListSizes {
     private static final int MAX_HINT = 1024;
     private final int[] sizes = new int[16];
+    private final int[] capacities = new int[sizes.length];
     private final ArrayList<?>[] groups = new ArrayList<?>[sizes.length];
     private int used;
     private int sections;
+    private int sectionCapacity;
 
     public <T> ArrayList<T> begin() {
         // An interrupted extraction may have skipped finish().
@@ -17,27 +19,41 @@ public final class TerrainListSizes {
             Arrays.fill(groups, 0, used, null);
             used = 0;
         }
-        return allocate(sections);
+        return allocate(sectionCapacity);
     }
 
     public <T> ArrayList<T> group() {
         if (used == groups.length) return new ArrayList<>();
-        ArrayList<T> list = allocate(sizes[used]);
+        ArrayList<T> list = allocate(capacities[used]);
         groups[used++] = list;
         return list;
     }
 
     public void finish(int sectionCount) {
+        sectionCapacity = nextCapacity(sections, sectionCount);
         sections = sectionCount;
         for (int i = 0; i < used; i++) {
-            sizes[i] = groups[i].size();
+            int count = groups[i].size();
+            capacities[i] = nextCapacity(sizes[i], count);
+            sizes[i] = count;
             groups[i] = null;
         }
         Arrays.fill(sizes, used, sizes.length, 0);
+        Arrays.fill(capacities, used, capacities.length, 0);
         used = 0;
     }
 
-    private static <T> ArrayList<T> allocate(int previous) {
-        return previous <= 10 ? new ArrayList<>() : new ArrayList<>(Math.min(previous, MAX_HINT));
+    // A one-section increase otherwise triggers a copy and 50% ArrayList growth.
+    // Leave room for small reversals too. Stop reserving slack once stable or
+    // after a large scene change where the previous count predicts little.
+    private static int nextCapacity(int previous, int count) {
+        if (count >= MAX_HINT) return MAX_HINT;
+        int change = Math.abs(count - previous);
+        if (count <= 10 || change == 0 || change > count / 8) return count;
+        return Math.min(MAX_HINT, count + Math.max(change, count / 32));
+    }
+
+    private static <T> ArrayList<T> allocate(int capacity) {
+        return capacity <= 10 ? new ArrayList<>() : new ArrayList<>(capacity);
     }
 }

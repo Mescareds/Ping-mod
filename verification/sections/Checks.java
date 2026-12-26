@@ -32,6 +32,12 @@ public final class Checks {
     public static void run() throws Exception {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        var methods = java.util.Arrays.stream(net.minecraft.client.renderer.LevelRenderer.class.getDeclaredMethods())
+            .map(java.lang.reflect.Method::getName).toList();
+        for (String hook : List.of("pingmod$sections", "pingmod$indirectSections", "pingmod$group")) {
+            check(methods.stream().anyMatch(name -> name.contains(hook)), "missing terrain hook " + hook);
+        }
+        System.out.println("PASS direct and indirect terrain list hooks");
         var toggle = PingOptions.SECTION;
         toggle.setter().accept(true);
         check(toggle.getter().get() && VisibilityConfig.areCompileOptimizationsEnabled(), "shared cache setting");

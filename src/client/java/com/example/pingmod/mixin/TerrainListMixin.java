@@ -23,6 +23,14 @@ abstract class TerrainListMixin {
         return pingmod$sizes.begin();
     }
 
+    // Only the first ArrayList goes to extractSectionDrawGroups. The two
+    // later lists hold indirect draw data with unrelated lifetimes and sizes.
+    @Redirect(method = "prepareChunkRendersIndirect", at = @At(value = "NEW",
+            target = "()Ljava/util/ArrayList;", ordinal = 0), require = 1, allow = 1)
+    private ArrayList<?> pingmod$indirectSections() {
+        return pingmod$sizes.begin();
+    }
+
     @Redirect(method = "extractSectionDrawGroups", at = @At(value = "NEW", target = "()Ljava/util/ArrayList;"), allow = 1)
     private ArrayList<?> pingmod$group() {
         return pingmod$sizes.group();
