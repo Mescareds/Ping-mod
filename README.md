@@ -35,11 +35,11 @@ All optimizations retain normal rendering as a fallback if visibility checks fai
 
 On Windows, run `gradlew.bat build`. On macOS/Linux, run `./gradlew build`.
 
-The built mod jar will be `build/libs/ping-mod-26.3-2.0.jar`.
+Gradle combines `mod_version` and `minecraft_version` as `2.0+26.3` for the Fabric metadata and JAR filename. Keep `mod_version` at the base release number. The built mod is `build/libs/ping-mod-26.3-2.0+26.3.jar`.
 
 ## Project details
 
-- Mod version: 2.0
+- Mod version: `2.0+26.3`
 - Mod ID: `pingmod`
 - Minecraft: 26.3
 - Fabric Loader: 0.20.1
