@@ -23,11 +23,34 @@ final class CacheChecks {
         checkPaddedVolume();
         options(true, true);
         checkBorderCenters();
+        checkCachedOpenings();
         checkParallelBuilds();
         checkPartialFaces();
         checkCollidingPairs();
         checkCancellation();
         checkNesting();
+    }
+
+    private static void checkCachedOpenings() {
+        var region = new Region(new Snapshot());
+        var pos = BASE.origin().offset(5, 5, 5);
+        for (var opening : new Direction[]{Direction.WEST, Direction.DOWN, Direction.NORTH}) {
+            region.snapshot.fill(STONE, STONE);
+            region.snapshot.states[id(pos.relative(opening))] = AIR;
+            CoveredBlockCheck.beginCompile(region, BASE, true, true);
+            try {
+                region.getBlockState(pos.west());
+                region.getBlockState(pos.below());
+                region.getBlockState(pos.north());
+                var state = CoveredBlockCheck.getTerrainState(region, pos);
+                int before = region.lookups;
+                check(!CoveredBlockCheck.canSkipModel(region, pos, state, MODELS), "missed opening " + opening);
+                check(region.lookups == before, "unnecessary region reads " + opening);
+            } finally {
+                CoveredBlockCheck.endCompile();
+            }
+        }
+        System.out.println("PASS cached openings require no additional region reads");
     }
 
     private static void checkBorderCenters() {

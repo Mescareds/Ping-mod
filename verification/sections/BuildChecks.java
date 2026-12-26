@@ -19,7 +19,7 @@ final class BuildChecks {
     private static final BlockState OAK = Blocks.OAK_LEAVES.defaultBlockState();
     private static final BlockState BIRCH = Blocks.BIRCH_LEAVES.defaultBlockState();
 
-    private enum Scene { AIR, STONE, GLASS, LEAVES, CANOPY, MIXED }
+    private enum Scene { AIR, STONE, GLASS, LEAVES, CANOPY, MIXED, EXPOSED }
 
     private static final class CountModels extends IdentityHashMap<BlockState, BlockStateModel> {
         int lookups;
@@ -62,6 +62,11 @@ final class BuildChecks {
                 case GLASS -> copy.fill(GLASS, AIR);
                 case LEAVES -> copy.fill(OAK, AIR);
                 case MIXED -> copy.randomize(random);
+                case EXPOSED -> {
+                    for (int i = 0; i < copy.states.length; i++) {
+                        copy.states[i] = random.nextBoolean() ? AIR : STONE;
+                    }
+                }
                 case CANOPY -> {
                     for (int i = 0; i < copy.states.length; i++) {
                         copy.states[i] = switch (random.nextInt(10)) {
@@ -79,7 +84,7 @@ final class BuildChecks {
             if (batches > 0) measure(scene, region, batches);
         }
         leaves(false);
-        System.out.println("PASS exact submitted positions for air, stone, glass, leaves, mixed canopy and mixed terrain");
+        System.out.println("PASS exact submitted positions for air, stone, glass, leaves, mixed canopy, mixed and exposed terrain");
     }
 
     private static void measure(Scene scene, Region region, int batches) {

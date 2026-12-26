@@ -105,7 +105,7 @@ abstract class SectionCompilerMixin {
         if (!VisibilityConfig.areCompileOptimizationsEnabled()) {
             return region.getBlockState(pos);
         }
-        return CoveredBlockCheck.getCompileBlockState(region, pos);
+        return CoveredBlockCheck.getTerrainState(region, pos);
     }
 
 }

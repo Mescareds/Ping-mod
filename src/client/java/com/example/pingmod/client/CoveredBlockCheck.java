@@ -57,14 +57,26 @@ public final class CoveredBlockCheck {
     }
 
     public static BlockState getCompileBlockState(RenderSectionRegion region, BlockPos pos) {
+        return compileState(region, pos, true);
+    }
+
+    // SectionCompiler already shares its cursor with the model check. Only
+    // callers of isCurrentBlockCovered need a separate position snapshot.
+    public static BlockState getTerrainState(RenderSectionRegion region, BlockPos pos) {
+        return compileState(region, pos, false);
+    }
+
+    private static BlockState compileState(RenderSectionRegion region, BlockPos pos, boolean trackPosition) {
         CompileCache cache = COMPILE_CACHE.get();
         if (cache == null || !cache.active || cache.region != region) {
             return region.getBlockState(pos);
         }
-        if (cache.sixFaceEnabled) {
+        if (trackPosition && cache.sixFaceEnabled) {
             cache.currentPos.set(pos.getX(), pos.getY(), pos.getZ());
             cache.hasCurrentPos = true;
             cache.visibilityCheckDone = false;
+        } else if (cache.hasCurrentPos) {
+            cache.hasCurrentPos = false;
         }
         if (cache.stateCacheEnabled) {
             // A previous block's neighbor check often fetched this state already.
@@ -150,12 +162,14 @@ public final class CoveredBlockCheck {
         if (i >= 0) {
             // Only interior centers may use fixed strides. All six neighbors
             // are then valid, including those in the adjacent section.
-            return cache.hidden(i + PLANE, pos, center, Direction.UP)
-                && cache.hidden(i + 1, pos, center, Direction.EAST)
-                && cache.hidden(i - 1, pos, center, Direction.WEST)
-                && cache.hidden(i + WIDTH, pos, center, Direction.SOUTH)
+            // The compiler walks positive coordinates. Test previously visited
+            // neighbors first so an opening can avoid fetching new states.
+            return cache.hidden(i - 1, pos, center, Direction.WEST)
+                && cache.hidden(i - PLANE, pos, center, Direction.DOWN)
                 && cache.hidden(i - WIDTH, pos, center, Direction.NORTH)
-                && cache.hidden(i - PLANE, pos, center, Direction.DOWN);
+                && cache.hidden(i + PLANE, pos, center, Direction.UP)
+                && cache.hidden(i + 1, pos, center, Direction.EAST)
+                && cache.hidden(i + WIDTH, pos, center, Direction.SOUTH);
         }
 
         BlockPos.MutableBlockPos neighbor = NEIGHBOR_POS.get();
