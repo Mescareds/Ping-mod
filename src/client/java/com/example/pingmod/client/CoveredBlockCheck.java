@@ -57,9 +57,9 @@ public final class CoveredBlockCheck {
         int index = cache.indexOrMinusOne(pos);
         if (index >= 0) {
             int x = index & 15;
-            int z = (index >> 4) & 15;
-            int y = index >> 8;
-            if (x > 0 && x < 15 && y > 0 && y < 15 && z > 0 && z < 15) {
+            int z = index & 240;
+            int y = index & 3840;
+            if (x != 0 && x != 15 && z != 0 && z != 240 && y != 0 && y != 3840) {
                 return isIndexedNeighborSolid(level, pos, cache, index + 256, 0, 1, 0)
                     && isIndexedNeighborSolid(level, pos, cache, index + 1, 1, 0, 0)
                     && isIndexedNeighborSolid(level, pos, cache, index - 1, -1, 0, 0)
